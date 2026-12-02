@@ -25,6 +25,10 @@
   --sage: #b3522c;
 }
 
+:root[data-season="winter"] {
+  --sage: #386e91;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -413,7 +417,7 @@ body {
 /* ---- Day 1 Guided Onboarding Strip (sits in the sunlit grass corridor above bottom dock) ---- */
 .guide-strip {
   position: fixed;
-  bottom: 124px;
+  bottom: 114px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 11;
@@ -472,7 +476,7 @@ body {
   white-space: nowrap;
 }
 
-/* ---- Bottom Dock: Tools (Watering Can) + Seed Pouch + Harvest Basket ---- */
+/* ---- Bottom Dock: Tools (Watering Can) + 12-Crop Seed Pouch + Harvest Basket ---- */
 .bottom-dock {
   position: fixed;
   bottom: 10px;
@@ -480,9 +484,9 @@ body {
   right: 14px;
   z-index: 10;
   display: grid;
-  grid-template-columns: auto 1fr 0.72fr;
-  gap: 10px;
-  padding: 8px 12px;
+  grid-template-columns: auto 1fr 258px;
+  gap: 8px;
+  padding: 7px 10px;
   background: var(--vellum);
   border: 1.5px solid var(--brass-soft);
   border-radius: 16px;
@@ -493,19 +497,19 @@ body {
 .dock-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 
 .seeds-group {
-  padding: 0 10px;
+  padding: 0 8px;
   border-left: 1px solid rgba(154, 114, 58, 0.25);
   border-right: 1px solid rgba(154, 114, 58, 0.25);
 }
 
 .dock-heading {
   margin: 0;
-  font-size: 10px;
+  font-size: 9.8px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -514,8 +518,12 @@ body {
 
 .dock-row {
   display: flex;
-  gap: 5px;
+  gap: 4px;
   align-items: stretch;
+}
+
+.seeds-group .dock-row {
+  gap: 3px;
 }
 
 .dock-btn {
@@ -525,9 +533,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-width: 58px;
-  padding: 5px 6px 6px;
-  border-radius: 10px;
+  min-width: 54px;
+  padding: 4px 5px 5px;
+  border-radius: 9px;
   background: linear-gradient(180deg, #fffcf4, #f2e5cb);
   border: 1.4px solid rgba(145, 108, 56, 0.34);
   color: var(--ink);
@@ -547,39 +555,55 @@ body {
   box-shadow: 0 3px 10px rgba(180, 104, 24, 0.25);
 }
 
+.tool-btn {
+  width: 55px;
+  min-width: 55px;
+}
+
 .seed-btn {
   flex: 1 1 0;
-  min-width: 54px;
+  min-width: 0;
+  padding: 4px 2px 4px;
+}
+
+.seed-btn .dock-name {
+  font-size: 9.4px;
+  letter-spacing: -0.02em;
 }
 
 .seed-btn.is-empty {
-  opacity: 0.56;
+  opacity: 0.54;
 }
 
 .seed-btn.in-season::after {
   content: "";
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 6px;
-  height: 6px;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: #4e9a45;
 }
 
 .dock-key {
   position: absolute;
-  top: 3px;
-  left: 5px;
-  font-size: 9px;
+  top: 2.5px;
+  left: 3.5px;
+  font-size: 8.5px;
   font-weight: 800;
   color: var(--ink-muted);
 }
 
 .dock-icon {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   display: inline-flex;
+}
+
+.seed-btn .dock-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .dock-icon svg {
@@ -588,20 +612,24 @@ body {
 }
 
 .dock-name {
-  font-size: 10.5px;
+  font-size: 9.8px;
   font-weight: 700;
   line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .seed-meta {
-  font-size: 9px;
+  font-size: 8.6px;
   font-weight: 600;
   color: var(--ink-muted);
 }
 
 .dock-badge,
 .dock-count {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
   color: #7c4619;
 }
@@ -824,8 +852,8 @@ dialog::backdrop {
   border: 2px solid #a87634;
   border-radius: 18px;
   padding: 0;
-  width: min(540px, 92vw);
-  max-height: calc(100vh - 30px);
+  width: min(556px, 92vw);
+  max-height: calc(100vh - 26px);
   margin: auto 16px auto auto;
   background: var(--vellum-strong);
   color: var(--ink);
@@ -833,17 +861,17 @@ dialog::backdrop {
 }
 
 .ledger-content {
-  padding: 14px 16px;
+  padding: 11px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 7px;
 }
 
 .ledger-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 7px;
+  padding-bottom: 6px;
   border-bottom: 1.5px solid rgba(164, 122, 58, 0.3);
 }
 
@@ -1012,16 +1040,16 @@ dialog::backdrop {
 .stall-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 5px;
+  gap: 4px;
 }
 
 .stall-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
-  padding: 5px 7px;
-  border-radius: 9px;
+  gap: 4px;
+  padding: 3.5px 6px;
+  border-radius: 8px;
   background: #fffcf5;
   border: 1px solid rgba(154, 114, 56, 0.28);
 }
@@ -1038,8 +1066,8 @@ dialog::backdrop {
 }
 
 .stall-icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -1050,13 +1078,13 @@ dialog::backdrop {
 
 .stall-crop strong {
   display: block;
-  font-size: 11px;
+  font-size: 10.4px;
   line-height: 1.1;
 }
 
 .stall-crop small {
   display: block;
-  font-size: 9.5px;
+  font-size: 9px;
   color: var(--ink-muted);
 }
 

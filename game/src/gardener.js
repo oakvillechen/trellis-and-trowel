@@ -89,7 +89,7 @@ export function drawGardener(ctx, gardener, activeTool, time) {
   const isWatering = actionTimer > 0 && actionKind === 'water';
   const holdingCan = activeTool === 'water' || isWatering;
   const tilt = isWatering ? 0.22 : actionTimer > 0 ? 0.18 : 0;
-  const charScale = 1.2;
+  const charScale = 1.28;
 
   ctx.save();
   ctx.translate(x, y);
@@ -362,39 +362,48 @@ function drawSeedPouch(ctx, ox, oy) {
 function drawWaterPourStream(ctx, sx, sy, tx, ty, time) {
   ctx.save();
   const midX = (sx + tx) * 0.5 + 8;
-  const midY = Math.min(sy, ty) - 18;
+  const midY = Math.min(sy, ty) - 22;
 
-  // Shimmering fan of 5 delicate water jets from the brass rose
-  for (let s = -2; s <= 2; s += 1) {
-    const spreadX = tx + s * 7.5;
-    const spreadY = ty + Math.abs(s) * 2.5;
-    ctx.strokeStyle = s === 0 ? 'rgba(130, 214, 255, 0.88)' : 'rgba(168, 232, 255, 0.65)';
-    ctx.lineWidth = s === 0 ? 2.6 : 1.7;
-    ctx.setLineDash([6, 4]);
-    ctx.lineDashOffset = -time * 48 - s * 5;
+  // Soft sunlit mist halo where water meets the loam
+  const mist = ctx.createRadialGradient(tx, ty + 2, 2, tx, ty + 2, 24);
+  mist.addColorStop(0, 'rgba(182, 236, 255, 0.52)');
+  mist.addColorStop(1, 'rgba(182, 236, 255, 0)');
+  ctx.fillStyle = mist;
+  ctx.beginPath();
+  ctx.arc(tx, ty + 2, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Shimmering fan of 7 delicate water jets from the brass sprinkler rose
+  for (let s = -3; s <= 3; s += 1) {
+    const spreadX = tx + s * 6.4;
+    const spreadY = ty + Math.abs(s) * 2.1;
+    ctx.strokeStyle = s === 0 ? 'rgba(118, 212, 255, 0.95)' : 'rgba(176, 236, 255, 0.72)';
+    ctx.lineWidth = s === 0 ? 2.8 : 1.85;
+    ctx.setLineDash([7, 4]);
+    ctx.lineDashOffset = -time * 52 - s * 5;
     ctx.beginPath();
-    ctx.moveTo(sx, sy + s * 1.4);
+    ctx.moveTo(sx, sy + s * 1.2);
     ctx.quadraticCurveTo(midX + s * 3, midY, spreadX, spreadY);
     ctx.stroke();
   }
   ctx.setLineDash([]);
 
   // Sparkling splash droplets & damp ripple ring on soil
-  ctx.strokeStyle = 'rgba(138, 216, 255, 0.75)';
-  ctx.lineWidth = 2;
-  const rippleR = 9 + ((time * 24) % 14);
+  ctx.strokeStyle = 'rgba(138, 216, 255, 0.85)';
+  ctx.lineWidth = 2.1;
+  const rippleR = 10 + ((time * 24) % 14);
   ctx.beginPath();
-  ctx.ellipse(tx, ty + 2, rippleR, rippleR * 0.42, 0, 0, Math.PI * 2);
+  ctx.ellipse(tx, ty + 2, rippleR, rippleR * 0.44, 0, 0, Math.PI * 2);
   ctx.stroke();
 
-  for (let i = 0; i < 8; i += 1) {
-    const u = ((time * 2.2 + i * 0.14) % 1);
+  for (let i = 0; i < 10; i += 1) {
+    const u = (time * 2.2 + i * 0.11) % 1;
     const inv = 1 - u;
-    const px = inv * inv * sx + 2 * inv * u * midX + u * u * (tx + (i - 3.5) * 4);
+    const px = inv * inv * sx + 2 * inv * u * midX + u * u * (tx + (i - 4.5) * 3.6);
     const py = inv * inv * sy + 2 * inv * u * midY + u * u * ty;
-    ctx.fillStyle = i % 2 === 0 ? '#d8f4ff' : '#73c7f5';
+    ctx.fillStyle = i % 2 === 0 ? '#e8f9ff' : '#65c2f5';
     ctx.beginPath();
-    ctx.arc(px, py, 2.3 + (i % 2) * 0.9, 0, Math.PI * 2);
+    ctx.arc(px, py, 2.5 + (i % 2) * 0.9, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

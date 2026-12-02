@@ -39,6 +39,18 @@ const SEASON_SCALES = {
       [146.83, 220.0, 261.63],
     ],
   },
+  // Crystalline F-lydian celesta stillness for snowy Winter Conservatory nights
+  winter: {
+    tempoMs: 660,
+    bass: [174.61, 196.0, 164.81, 146.83],
+    melody: [349.23, 440.0, 493.88, 523.25, 659.25, 783.99],
+    chords: [
+      [174.61, 220.0, 261.63],
+      [196.0, 246.94, 293.66],
+      [164.81, 196.0, 246.94],
+      [146.83, 220.0, 261.63],
+    ],
+  },
 };
 
 const HARVEST_COMBO_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];

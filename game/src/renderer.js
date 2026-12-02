@@ -107,14 +107,25 @@ export class GardenRenderer {
     const season = world.season;
 
     // Distant sunlit horizon sky above the garden wall
-    const sky = ctx.createLinearGradient(0, 0, 0, 140);
+    const sky = ctx.createLinearGradient(0, 0, 0, 142);
     sky.addColorStop(0, season.skyTop);
     sky.addColorStop(1, season.skyBottom);
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, WORLD.width, 138);
+    ctx.fillRect(0, 0, WORLD.width, 140);
+
+    // Soft drifting watercolor clouds across the upper sky
+    ctx.fillStyle = 'rgba(255, 252, 242, 0.48)';
+    for (const [cx, cy, cw] of [[180, 74, 62], [580, 68, 76], [960, 76, 66]]) {
+      const drift = Math.sin(time * 0.25 + cx) * 8;
+      ctx.beginPath();
+      ctx.ellipse(cx + drift, cy, cw, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + drift - cw * 0.42, cy + 4, cw * 0.55, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + drift + cw * 0.42, cy + 5, cw * 0.5, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Soft rolling orchard hills & distant cypress trees
-    ctx.fillStyle = season.id === 'autumn' ? '#b3a378' : '#a8c698';
+    ctx.fillStyle = season.id === 'winter' ? '#b3c4ca' : season.id === 'autumn' ? '#b3a378' : '#a8c698';
     ctx.beginPath();
     ctx.moveTo(0, 132);
     ctx.quadraticCurveTo(220, 74, 480, 114);
@@ -126,24 +137,24 @@ export class GardenRenderer {
     ctx.fill();
 
     // Distant orchard cypress silhouettes
-    ctx.fillStyle = season.id === 'autumn' ? '#8c7e52' : '#7ea26b';
-    for (const [tx, th] of [[155, 34], [182, 26], [1075, 36], [1106, 28]]) {
+    ctx.fillStyle = season.id === 'winter' ? '#6b8580' : season.id === 'autumn' ? '#8c7e52' : '#7ea26b';
+    for (const [tx, th] of [[120, 34], [148, 26], [1075, 36], [1106, 28]]) {
       ctx.beginPath();
       ctx.ellipse(tx, 102 - th * 0.3, 8, th * 0.55, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Main sunlit meadow ground with soft radial dappled light
+    // Main sunlit meadow ground
     const meadow = ctx.createLinearGradient(0, 128, 0, WORLD.height);
     meadow.addColorStop(0, season.meadowTop);
     meadow.addColorStop(1, season.meadowBottom);
     ctx.fillStyle = meadow;
     ctx.fillRect(0, 128, WORLD.width, WORLD.height - 128);
 
-    // Warm limestone garden back wall with mortar courses
-    ctx.fillStyle = '#ddd0b8';
+    // Warm limestone garden back wall with mortar courses & stone cap
+    ctx.fillStyle = season.id === 'winter' ? '#d4d8dc' : '#ddd0b8';
     ctx.fillRect(0, 104, WORLD.width, 32);
-    ctx.fillStyle = '#efe5d1';
+    ctx.fillStyle = season.id === 'winter' ? '#eef3f7' : '#efe5d1';
     ctx.fillRect(0, 98, WORLD.width, 8);
     ctx.fillStyle = 'rgba(72, 54, 34, 0.18)';
     ctx.fillRect(0, 136, WORLD.width, 8);
@@ -157,21 +168,33 @@ export class GardenRenderer {
       ctx.stroke();
     }
 
+    // Festive market pennant bunting strung along the garden wall on Market/Festival days!
+    if (world.day % 5 === 0 || world.day === 4 || world.day === 9) {
+      this.drawFestivalBunting(ctx, world.season.id, time);
+    }
+
     // Charming terracotta herb pots perched on the stone garden wall
-    for (const px of [126, 294, 1148]) {
+    for (const px of [126, 336, 1046]) {
       this.drawWallTerracottaPot(ctx, px, 101, season.id, time);
     }
 
-    // Visible Mason Bee Hotel upgrade mounted on the limestone wall!
+    // Visible Mason Bee Hotel upgrade mounted clearly on the upper-right limestone wall!
     if (world.upgrades?.beeHotel) {
-      this.drawMasonBeeHotel(ctx, 976, 106, time);
+      this.drawMasonBeeHotel(ctx, 1138, 114, time);
     }
 
     // Cascading hedgerow ivy & seasonal blossoms along top stone wall
-    const leafCol = season.id === 'autumn' ? '#9e7c3a' : '#4d8242';
-    const blossomCol = season.id === 'spring' ? '#f9d4dc' : season.id === 'summer' ? '#ffd35c' : '#e07a3b';
+    const leafCol = season.id === 'winter' ? '#3d6658' : season.id === 'autumn' ? '#9e7c3a' : '#4d8242';
+    const blossomCol =
+      season.id === 'spring'
+        ? '#f9d4dc'
+        : season.id === 'summer'
+          ? '#ffd35c'
+          : season.id === 'autumn'
+            ? '#e07a3b'
+            : '#d94848';
     for (let x = 56; x < WORLD.width - 40; x += 116) {
-      if (world.upgrades?.beeHotel && Math.abs(x - 976) < 42) continue;
+      if (world.upgrades?.beeHotel && Math.abs(x - 1138) < 46) continue;
       const sway = Math.sin(time * 1.4 + x * 0.02) * 1.5;
       ctx.fillStyle = leafCol;
       ctx.beginPath();
@@ -186,8 +209,8 @@ export class GardenRenderer {
     }
 
     // Lush side garden shrubs framing the terrace
-    const hedgeColA = season.id === 'autumn' ? '#8c6934' : '#4a7a3e';
-    const hedgeColB = season.id === 'autumn' ? '#b3833f' : '#63974d';
+    const hedgeColA = season.id === 'winter' ? '#3b5c54' : season.id === 'autumn' ? '#8c6934' : '#4a7a3e';
+    const hedgeColB = season.id === 'winter' ? '#5e827a' : season.id === 'autumn' ? '#b3833f' : '#63974d';
     for (let y = 165; y <= 630; y += 78) {
       this.drawShrubCluster(ctx, 16, y, 36, hedgeColA, hedgeColB);
       this.drawShrubCluster(ctx, WORLD.width - 14, y + 18, 36, hedgeColA, hedgeColB);
@@ -203,6 +226,109 @@ export class GardenRenderer {
       ctx.ellipse(mx, my, 4, 2.3, i * 0.7, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Charming sunlit glass cold-frame conservatory nestled in the upper-left courtyard corner
+    this.drawConservatoryRoof(ctx, 84, 242, season.id);
+  }
+
+  drawConservatoryRoof(ctx, cx, baseY, seasonId) {
+    ctx.save();
+    ctx.translate(cx, baseY);
+    // Ground drop shadow
+    ctx.fillStyle = 'rgba(34, 24, 14, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(2, 16, 40, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Warm brick-and-cedar base of the courtyard cold-frame conservatory
+    ctx.fillStyle = '#a3643b';
+    ctx.strokeStyle = '#5d361c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-34, -8, 68, 22, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Potted green starter trays visible inside the sunlit glasshouse
+    ctx.fillStyle = '#4f9646';
+    for (const sx of [-18, -6, 6, 18]) {
+      ctx.beginPath();
+      ctx.arc(sx, -11, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sunlit arched Victorian glass roof with sage-painted glazing bars
+    const glass = seasonId === 'winter' ? 'rgba(218, 242, 255, 0.80)' : 'rgba(232, 249, 242, 0.72)';
+    ctx.fillStyle = glass;
+    ctx.strokeStyle = '#536c55';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-36, -8);
+    ctx.lineTo(-34, -26);
+    ctx.lineTo(0, -44);
+    ctx.lineTo(34, -26);
+    ctx.lineTo(36, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Mullion glazing bars & sunlit glass sheen
+    ctx.strokeStyle = 'rgba(84, 108, 86, 0.65)';
+    ctx.lineWidth = 1.2;
+    for (const mx of [-17, 0, 17]) {
+      ctx.beginPath();
+      ctx.moveTo(mx, -8);
+      ctx.lineTo(mx, mx === 0 ? -44 : -35);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-22, -26);
+    ctx.lineTo(-4, -36);
+    ctx.stroke();
+
+    // Golden brass cupola finial
+    ctx.fillStyle = '#d4a342';
+    ctx.beginPath();
+    ctx.arc(0, -46, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawFestivalBunting(ctx, seasonId, time) {
+    const palette =
+      seasonId === 'spring'
+        ? ['#e87d8b', '#f2c14e', '#76b368', '#fbf2db']
+        : seasonId === 'summer'
+          ? ['#e56b38', '#f5be3b', '#8763c7', '#fbf2db']
+          : seasonId === 'autumn'
+            ? ['#cf5e29', '#e5a438', '#8a5232', '#f7e4bc']
+            : ['#4d88b5', '#c85046', '#e6c25e', '#f0f7fc'];
+    ctx.save();
+    ctx.strokeStyle = 'rgba(116, 86, 52, 0.58)';
+    ctx.lineWidth = 1.2;
+    for (const [x0, x1] of [[24, 198], [1072, 1252]]) {
+      ctx.beginPath();
+      ctx.moveTo(x0, 108);
+      ctx.quadraticCurveTo((x0 + x1) * 0.5, 125, x1, 108);
+      ctx.stroke();
+      for (let i = 1; i <= 5; i += 1) {
+        const u = i / 6;
+        const inv = 1 - u;
+        const fx = inv * inv * x0 + 2 * inv * u * ((x0 + x1) * 0.5) + u * u * x1;
+        const fy = inv * inv * 108 + 2 * inv * u * 125 + u * u * 108;
+        const sway = Math.sin(time * 3 + i) * 1.4;
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.beginPath();
+        ctx.moveTo(fx - 5.5, fy);
+        ctx.lineTo(fx + 5.5, fy);
+        ctx.lineTo(fx + sway, fy + 10.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   drawWallTerracottaPot(ctx, x, y, seasonId, time) {
@@ -891,14 +1017,15 @@ export class GardenRenderer {
         ctx.stroke();
       }
       ctx.restore();
-    } else if (world.weather.id === 'frost') {
+    } else if (world.weather.id === 'frost' || world.weather.id === 'snow') {
       ctx.save();
-      ctx.fillStyle = 'rgba(232, 247, 255, 0.55)';
-      for (let i = 0; i < 24; i += 1) {
-        const fx = (i * 137 + Math.sin(time + i) * 20) % WORLD.width;
-        const fy = (i * 89 + time * 22) % WORLD.height;
+      const count = world.weather.id === 'snow' ? 54 : 26;
+      ctx.fillStyle = world.weather.id === 'snow' ? 'rgba(248, 252, 255, 0.84)' : 'rgba(232, 247, 255, 0.58)';
+      for (let i = 0; i < count; i += 1) {
+        const fx = (i * 137 + Math.sin(time * 1.4 + i) * 26) % WORLD.width;
+        const fy = (i * 89 + time * (world.weather.id === 'snow' ? 42 : 22)) % WORLD.height;
         ctx.beginPath();
-        ctx.arc(fx, fy, 2.2, 0, Math.PI * 2);
+        ctx.arc(fx, fy, world.weather.id === 'snow' ? 2.8 + (i % 2) : 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

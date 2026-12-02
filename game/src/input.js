@@ -38,20 +38,6 @@ export class GardenInput {
       if (this.world.phase !== 'play') return;
       const pt = this.renderer.clientToWorld(e.clientX, e.clientY);
       const hit = this.world.hitTestPlot(pt.x, pt.y);
-      if (hit) {
-        const center = this.world.getPlotCenter(hit.bed, hit.col);
-        const result = this.world.smartInteractPlot(hit.bed, hit.col);
-        const visualTool = result.action === 'water' ? 'water' : result.action === 'harvest' ? 'harvest' : this.world.activeTool;
-        this.gardener.performAt(center.x, center.y, visualTool, visualTool === 'water' ? 0.85 : 0.45);
-        this.callbacks.onStateChanged();
-      }
-    });
-
-    this.canvas.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      if (this.world.phase !== 'play') return;
-      const pt = this.renderer.clientToWorld(e.clientX, e.clientY);
-      const hit = this.world.hitTestPlot(pt.x, pt.y);
       if (!hit) return;
       const center = this.world.getPlotCenter(hit.bed, hit.col);
       const res = this.world.smartInteractPlot(hit.bed, hit.col);

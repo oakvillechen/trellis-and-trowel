@@ -19,6 +19,7 @@ import {
   createSoilPlot,
   getNeighborSynergies,
 } from './soil.js';
+import { evaluateCropRotation } from './rotation.js';
 
 export class GardenWorld {
   constructor() {
@@ -68,12 +69,16 @@ export class GardenWorld {
     this.seeds = {
       radish: 4,
       carrot: 3,
+      snappea: 2,
       marigold: 2,
       strawberry: 2,
       tomato: 1,
+      sunflower: 0,
       lavender: 0,
       moonmelon: 0,
       pumpkin: 0,
+      frostkale: 0,
+      saffron: 0,
     };
 
     this.supplies = {
@@ -275,13 +280,17 @@ export class GardenWorld {
     if (this.activeTool === 'harvest') {
       if (plot.crop?.wilted) return 'Click: Clear Wilted Stems';
       if (plot.crop?.stage === 4) return `Click: Harvest ${CROP_BY_ID[plot.crop.id].shortName} ★`;
-      return plot.crop ? 'Growing — water & wait for dawn' : 'Empty bed — choose a seed (5–=)';
+      return plot.crop ? 'Growing — water & wait for dawn' : 'Empty bed — choose a seed (5–C)';
     }
     if (this.activeTool === 'compost') return 'Click: Enrich Loam (+45% Fertility)';
     if (this.activeTool === 'mulch') return plot.mulched ? 'Already mulched' : 'Click: Lay Straw Mulch';
     if (this.activeTool.startsWith('seed:')) {
-      const spec = CROP_BY_ID[this.activeTool.slice(5)];
+      const cropId = this.activeTool.slice(5);
+      const spec = CROP_BY_ID[cropId];
       if (plot.crop) return `${CROP_BY_ID[plot.crop.id].shortName} growing here (Right-click: Smart Tend)`;
+      const rot = evaluateCropRotation(plot.lastFamily, cropId);
+      if (rot.status === 'rotated') return `Click: Sow ${spec.shortName} · Rotated Soil +20%!`;
+      if (rot.status === 'repeat') return `Click: Sow ${spec.shortName} (Repeat family)`;
       return `Click: Sow ${spec.shortName} (${spec.daysToMature}d)`;
     }
     return '';
@@ -435,6 +444,10 @@ export class GardenWorld {
     this.markGuideStep('sow');
     this.advanceClock(0.022);
     const synergies = getNeighborSynergies(this.plots, plot.bedIndex, plot.colIndex);
+    const rotation = evaluateCropRotation(plot.lastFamily, cropId);
+    if (rotation.fertilityDelta !== 0) {
+      plot.fertility = Math.max(12, Math.min(100, plot.fertility + rotation.fertilityDelta));
+    }
     plot.crop = {
       id: cropId,
       age: 0,
@@ -443,19 +456,24 @@ export class GardenWorld {
       daysDry: 0,
       hadRichSoil: plot.fertility >= 68,
       hadPollinator: synergies.hasPollinator || this.upgrades.beeHotel,
+      rotatedBonus: rotation.status === 'rotated',
       plantedDay: this.day,
       bounce: 1,
     };
     this.spawnSoilParticles(center.x, center.y + 8, 12, '#6b472d');
-    const seasonTag = isCropInSeason(cropId, this.season.id) ? '' : ' (Slow out-of-season)';
+    const seasonTag = isCropInSeason(cropId, this.season.id)
+      ? rotation.status === 'rotated'
+        ? ' · Rotated +20%!'
+        : ''
+      : ' (Slow out-of-season)';
     this.addPopup(center.x, center.y - 30, `Sowed ${spec.shortName}${seasonTag}`, '#3d7438');
     this.pushEvent('plant', { x: center.x, y: center.y, cropId });
-    return { ok: true, action: 'plant', cropId };
+    return { ok: true, action: 'plant', cropId, rotation };
   }
 
   harvestPlot(plot, center) {
     if (!plot.crop) {
-      this.addPopup(center.x, center.y - 24, 'Empty loam — pick a seed (5–=)', '#846d54');
+      this.addPopup(center.x, center.y - 24, 'Empty loam — pick a seed (5–C)', '#846d54');
       return { ok: false, reason: 'empty' };
     }
     if (plot.crop.wilted) {
@@ -479,7 +497,7 @@ export class GardenWorld {
 
     const spec = CROP_BY_ID[plot.crop.id];
     const synergies = getNeighborSynergies(this.plots, plot.bedIndex, plot.colIndex);
-    const rich = plot.fertility >= 68 || plot.crop.hadRichSoil;
+    const rich = plot.fertility >= 68 || plot.crop.hadRichSoil || plot.crop.rotatedBonus;
     const pollinated = synergies.hasPollinator || plot.crop.hadPollinator || this.upgrades.beeHotel;
     const quality = rich && pollinated ? 'gold' : rich || pollinated ? 'silver' : 'standard';
 
@@ -490,6 +508,7 @@ export class GardenWorld {
     this.harvestStreak += 1;
     this.advanceClock(0.025);
 
+    plot.lastFamily = spec.family;
     plot.fertility = Math.max(12, plot.fertility - spec.fertilityDraw);
 
     if (spec.regrowDays > 0) {

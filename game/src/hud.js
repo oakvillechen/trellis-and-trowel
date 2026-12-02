@@ -1,12 +1,13 @@
-// Trellis & Trowel v2 — Botanical HUD controller:
-// Welcome/How-to-Play intro dialog, Day 1 guided checklist strip, Season Calendar,
-// Watering Can gauge, Seed Pouch & Harvest Basket, Bed Inspector with hover hints,
+// Trellis & Trowel v3 — Botanical HUD controller:
+// Welcome/How-to-Play intro dialog, Day 1 guided checklist strip, 4-Season Calendar,
+// Watering Can gauge, 12-Crop Seed Pouch & Harvest Basket, Bed Inspector with rotation & hover hints,
 // separate Music/SFX controls, and native <dialog> Dusk Ledger & Courtyard Upgrades.
 
 import { GARDEN_UPGRADES, TERRACE_BEDS, TOOLS, WORLD } from './config.js';
 import { CROP_BY_ID, CROPS, isCropInSeason, STAGE_LABELS } from './crops.js';
 import { getCropMarketPrice, getSeasonCalendarStrip } from './calendar.js';
 import { describeFertility, describeMoisture, getNeighborSynergies } from './soil.js';
+import { BOTANICAL_FAMILIES } from './rotation.js';
 
 /** Crisp original inline SVG botanical icons for tools, weather, and crops (zero external files). */
 export function iconSvg(kind) {
@@ -33,18 +34,26 @@ export function iconSvg(kind) {
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9c-2-4-5-5-6-3s3 4 6 3c3 1 7-1 6-3s-4-1-6 3Z" fill="#4f9946"/><circle cx="12" cy="14.5" r="5.5" fill="#d93247"/><path d="M9.8 18.4c1.2 1.8 3.2 1.8 4.4 0" fill="#f7e6e8"/></svg>`;
     case 'carrot':
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8l-3-5m3 5V2.5M12 8l3-5" stroke="#478e43" stroke-width="2" stroke-linecap="round"/><path d="M7.5 9.5C9.5 7.8 14.5 7.8 16.5 9.5L12 21.5Z" fill="#e87922"/></svg>`;
+    case 'snappea':
+      return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4" stroke="#b58d4c" stroke-width="1.8" stroke-linecap="round"/><path d="M12 16C7.5 14.5 6.2 10.5 7.8 7.5c2.2 1.2 4.2 4.4 4.2 8.5Z" fill="#4da644" stroke="#2c6326" stroke-width="1"/><path d="M12 13.5c4.2-1 5.6-4.5 4.4-7.2-2.2 1-4.4 3.6-4.4 7.2Z" fill="#63be52" stroke="#2c6326" stroke-width="1"/><circle cx="8.6" cy="11.2" r="1.2" fill="#c7ee9e"/><circle cx="15.1" cy="9.4" r="1.1" fill="#c7ee9e"/></svg>`;
     case 'marigold':
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.8" fill="#df7216"/><circle cx="12" cy="12" r="4.8" fill="#f5aa1e"/><circle cx="12" cy="12" r="2.5" fill="#ffe470"/></svg>`;
     case 'strawberry':
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C6.5 16 6.2 8.5 12 9.2c5.8-.7 5.5 6.8 0 11.3Z" fill="#d82840"/><path d="M8.5 8.5c1.8 1.5 5.2 1.5 7 0-1.2-2-5.8-2-7 0Z" fill="#469145"/><circle cx="10.2" cy="12.5" r=".7" fill="#ffe68a"/><circle cx="13.8" cy="12.5" r=".7" fill="#ffe68a"/><circle cx="12" cy="15.5" r=".7" fill="#ffe68a"/></svg>`;
     case 'tomato':
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="6.8" fill="#d43025"/><path d="M12 6.5l-2.4 2.8 2.4-1 2.4 1Z" fill="#3a843d"/><circle cx="9.6" cy="11.5" r="1.4" fill="rgba(255,255,255,0.42)"/></svg>`;
+    case 'sunflower':
+      return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22v-7" stroke="#457e39" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="10.2" r="7.2" fill="#e59a16"/><circle cx="12" cy="10.2" r="5.6" fill="#ffd23a"/><circle cx="12" cy="10.2" r="3.4" fill="#5b341a"/><circle cx="11" cy="9.4" r=".7" fill="#8b5930"/><circle cx="13.1" cy="10.8" r=".7" fill="#8b5930"/></svg>`;
     case 'lavender':
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9M8 20l1.5-8M16 20l-1.5-8" stroke="#5b846b" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="12" cy="6.5" rx="2.3" ry="3.5" fill="#8256c4"/><ellipse cx="9" cy="10" rx="2" ry="3" fill="#a680e6"/><ellipse cx="15" cy="10" rx="2" ry="3" fill="#9a72db"/></svg>`;
     case 'moonmelon':
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13.5" rx="7.6" ry="6.2" fill="#dfc053" stroke="#997926" stroke-width="1.3"/><path d="M9 7.8c1 3.8 1 7.6 0 11.4M15 7.8c-1 3.8-1 7.6 0 11.4" stroke="#b39233" stroke-width="1.1" fill="none"/><path d="M12 7.3c1-2.5 3-2.5 4-1.5" stroke="#4f8842" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
     case 'pumpkin':
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8.5" cy="14" rx="4.5" ry="6" fill="#d15c18"/><ellipse cx="15.5" cy="14" rx="4.5" ry="6" fill="#d15c18"/><ellipse cx="12" cy="14" rx="4.8" ry="6.4" fill="#ef8024"/><path d="M12 7.6c.4-2.5 1.8-3.4 3.2-2.6" stroke="#4e702e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`;
+    case 'frostkale':
+      return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="6.8" fill="#276e5c" stroke="#1b4d40" stroke-width="1.2"/><circle cx="9" cy="11" r="3.4" fill="#3a8f77"/><circle cx="15" cy="11.5" r="3.3" fill="#33856e"/><circle cx="12" cy="14.5" r="3.5" fill="#46a38a"/><path d="M8.5 12.5l3.5 1.5 3.5-1.5" stroke="#b5ebe0" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`;
+    case 'saffron':
+      return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7" stroke="#477559" stroke-width="1.8" stroke-linecap="round"/><path d="M12 15C7.2 13 6.4 7.5 9 5.5c1.5 2 2.4 4.5 3 9.5Z" fill="#8947c7"/><path d="M12 15c4.8-2 5.6-7.5 3-9.5-1.5 2-2.4 4.5-3 9.5Z" fill="#a263dc"/><path d="M12 15C10.2 10.5 10.6 6 12 4c1.4 2 1.8 6.5 0 11Z" fill="#b782eb"/><path d="M12 12l-2-4.5M12 12V6.5M12 12l2-4.5" stroke="#ee452b" stroke-width="1.4" stroke-linecap="round"/></svg>`;
     default:
       return '';
   }
@@ -156,7 +165,7 @@ export class GardenHud {
     const plotTarget = world.hoveredPlot ?? world.selectedPlot;
     const pObj = plotTarget ? world.getPlot(plotTarget.bed, plotTarget.col) : null;
     const plotSig = pObj
-      ? `${pObj.moisture}:${pObj.fertility}:${pObj.mulched}:${pObj.weed ?? '-'}:${pObj.crop?.id ?? '-'}:${pObj.crop?.stage ?? -1}:${pObj.crop?.wilted ?? false}`
+      ? `${pObj.moisture}:${pObj.fertility}:${pObj.mulched}:${pObj.lastFamily ?? '-'}:${pObj.weed ?? '-'}:${pObj.crop?.id ?? '-'}:${pObj.crop?.stage ?? -1}:${pObj.crop?.wilted ?? false}:${pObj.crop?.rotatedBonus ?? false}`
       : 'empty';
 
     const key = [
@@ -343,8 +352,12 @@ export class GardenHud {
     const syn = getNeighborSynergies(world.plots, target.bed, target.col);
     const tags = [];
     if (plot.mulched) tags.push('Straw Mulch');
-    if (syn.hasPollinator) tags.push('Marigold +25%');
-    if (syn.hasSoilKeeper) tags.push('Lavender Guard');
+    if (plot.crop?.rotatedBonus) tags.push('Rotated +20%');
+    else if (!plot.crop && plot.lastFamily) {
+      tags.push(`Prev ${BOTANICAL_FAMILIES[plot.lastFamily]?.badge ?? plot.lastFamily} · Rotate +20%`);
+    }
+    if (syn.hasPollinator) tags.push('Pollinator +25%');
+    if (syn.hasSoilKeeper) tags.push('Aroma Guard');
     if (world.upgrades.beeHotel) tags.push('Bee Hotel');
 
     let cropLine = 'Empty loam';
@@ -386,7 +399,7 @@ export class GardenHud {
     this.els.guideStrip.hidden = false;
     this.els.guideStrip.innerHTML = `
       <span class="guide-title">Day 1 Guide (+20g)</span>
-      <span class="guide-step ${s.sow ? 'is-done' : ''}">${s.sow ? '✓' : '1.'} Sow seed (5–8)</span>
+      <span class="guide-step ${s.sow ? 'is-done' : ''}">${s.sow ? '✓' : '1.'} Sow seed (5–C)</span>
       <span class="guide-step ${s.water ? 'is-done' : ''}">${s.water ? '✓' : '2.'} Water bed (1)</span>
       <span class="guide-step ${s.care ? 'is-done' : ''}">${s.care ? '✓' : '3.'} Refill / Compost / Pull Clover</span>
       <span class="guide-step ${s.endDay ? 'is-done' : ''}">${s.endDay ? '✓' : '4.'} Click End Day ☾</span>
@@ -447,14 +460,14 @@ export class GardenHud {
       const demand = world.schedule.demand.includes(crop.id);
       const owned = world.seeds[crop.id] ?? 0;
       const canBuy = world.coins >= crop.seedCost;
-      const schedule = crop.regrowDays > 0 ? `${crop.daysToMature}d · regrows ${crop.regrowDays}d` : `${crop.daysToMature}d harvest`;
+      const schedule = crop.regrowDays > 0 ? `${crop.daysToMature}d ↺${crop.regrowDays}d` : `${crop.daysToMature}d`;
       return `
         <div class="stall-row ${inSeason ? '' : 'is-off'}">
           <div class="stall-crop">
             <span class="stall-icon">${iconSvg(crop.id)}</span>
             <div>
               <strong>${crop.name} ${demand ? '<em class="hot-tag">HOT</em>' : ''}</strong>
-              <small>${schedule} · Base ${crop.baseSell}g · <span class="nowrap">Own ×${owned}</span></small>
+              <small>${schedule} · ${crop.baseSell}g · <span class="nowrap">Own ×${owned}</span></small>
             </div>
           </div>
           <button type="button" class="buy-btn" data-buy-seed="${crop.id}" ${canBuy ? '' : 'disabled'}>Buy ${crop.seedCost}g</button>
@@ -522,7 +535,7 @@ export class GardenHud {
         ${
           isFinale
             ? `<button type="button" class="secondary-btn" data-action="continue-endless">Keep Gardening</button>
-               <button type="button" class="primary-btn" data-action="restart">New 15-Day Season</button>`
+               <button type="button" class="primary-btn" data-action="restart">New 20-Day Year</button>`
             : `<button value="keep-tending" class="secondary-btn">Return to Garden</button>
                <button value="next-dawn" class="primary-btn" autofocus>Wake at Dawn → Day ${world.day + 1}</button>`
         }

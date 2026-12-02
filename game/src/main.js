@@ -66,7 +66,7 @@ const hud = new GardenHud({
     flushAudio();
     hud.sync(world);
     if (res?.finale) {
-      hud.announce('Completed 15-day season harvest');
+      hud.announce('Completed 20-day 4-season harvest');
     } else {
       hud.announce(`Dawn of ${world.season.name} Day ${world.day}`);
     }

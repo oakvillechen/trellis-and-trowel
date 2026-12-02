@@ -13,6 +13,7 @@ export function createSoilPlot(bedIndex, colIndex) {
     mulched: false,
     wateredToday: false,
     wetFlash: 0,
+    lastFamily: null,
     weed: null, // null | 'clover' | 'dandelion'
     crop: null,
   };

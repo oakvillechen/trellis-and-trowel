@@ -1,0 +1,6 @@
+[
+  { "name": "01-spring-tending.jpg", "query": "?shot=cover" },
+  { "name": "02-early-planting.jpg", "query": "?shot=early" },
+  { "name": "03-summer-harvest.jpg", "query": "?shot=summer" },
+  { "name": "04-autumn-ledger.jpg", "query": "?shot=autumn" }
+]

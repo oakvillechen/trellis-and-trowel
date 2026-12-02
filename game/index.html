@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-season="spring">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trellis &amp; Trowel — Botanical Terrace Gardening</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23568a46'/%3E%3Cpath d='M16 25V12M16 14c-6 0-8-5-8-8 5 0 8 3 8 8Zm0 3c6 0 8-5 8-8-5 0-8 3-8 8Z' fill='%23f7ecd4' stroke='%23f7ecd4' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="garden-stage">
+    <canvas id="garden-canvas" aria-label="Trellis and Trowel terraced garden beds: plant seeds, water beds with the copper watering can, compost loam, and harvest seasonal crops"></canvas>
+
+    <header class="top-bar" aria-label="Garden status and seasonal calendar">
+      <div class="brand-cluster">
+        <div class="title-block">
+          <h1 class="game-title">Trellis &amp; Trowel</h1>
+          <div class="resource-row">
+            <span class="stat-pill coins-pill" title="Garden purse"><span class="stat-label">Coins</span><strong id="hud-coins">65g</strong></span>
+            <span class="stat-pill energy-pill" title="Daily actions remaining"><span class="stat-label">Energy</span><strong id="hud-energy">16/16</strong></span>
+          </div>
+        </div>
+        <button type="button" id="hud-contract-chip" class="contract-chip" aria-label="Seasonal botanical contract"></button>
+      </div>
+
+      <section class="calendar-panel" aria-label="Season calendar and weather forecast">
+        <div id="hud-season-title" class="season-title"></div>
+        <div id="hud-calendar-strip" class="calendar-strip"></div>
+      </section>
+
+      <div class="action-cluster">
+        <span id="hud-demand-pill" class="demand-pill"></span>
+        <div class="header-buttons">
+          <button type="button" id="btn-stall" class="ghost-btn">Stall (M)</button>
+          <button type="button" id="btn-mute" class="ghost-btn" aria-pressed="false">Sound On</button>
+          <button type="button" id="btn-end-day" class="end-day-btn">End Day ☾</button>
+        </div>
+      </div>
+    </header>
+
+    <aside id="bed-inspector" class="bed-inspector" aria-live="polite" hidden></aside>
+    <div id="dawn-banner" class="dawn-banner" role="status" aria-live="polite" hidden></div>
+
+    <footer class="bottom-dock" aria-label="Garden tools, seed packets, and harvest basket">
+      <section class="dock-group tools-group" aria-label="Tools and watering can">
+        <h2 class="dock-heading">Tools</h2>
+        <div id="hud-tools" class="dock-row"></div>
+      </section>
+
+      <section class="dock-group seeds-group" aria-label="Seed packets inventory">
+        <h2 class="dock-heading">Seed Pouch</h2>
+        <div id="hud-seeds" class="dock-row"></div>
+      </section>
+
+      <section class="dock-group harvest-group" aria-label="Harvest basket inventory">
+        <div class="harvest-head">
+          <h2 class="dock-heading">Harvest Basket</h2>
+          <button type="button" id="btn-sell-all" class="sell-all-btn">Basket Empty</button>
+        </div>
+        <div id="hud-harvests" class="harvest-row"></div>
+      </section>
+    </footer>
+
+    <dialog id="ledger-dialog" class="ledger-dialog" closedby="any" aria-labelledby="ledger-title">
+      <div id="ledger-content" class="ledger-content"></div>
+    </dialog>
+
+    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,11 +1,11 @@
-// Trellis & Trowel — Painterly 2.5D terraced kitchen garden renderer.
-// Draws the sunlit courtyard, limestone paths, raised cedar beds with live moisture shading,
-// copper rain barrel, compost tumbler, botanical crops, gardener, pollinators, and weather effects.
+// Trellis & Trowel v2 — Painterly 2.5D terraced kitchen garden renderer.
+// Renders procedural watercolor grain, terracotta garden wall, Mason Bee Hotel, Copper Drip Pipes,
+// Glass Frost Cloches, companion synergy arcs, flying harvest produce, pollinators, and dusk fireflies.
 
 import { FIXTURES, TERRACE_BEDS, WORLD } from './config.js';
 import { CROP_BY_ID } from './crops.js';
 import { getNeighborSynergies } from './soil.js';
-import { drawCropBotanical } from './botanicals.js';
+import { drawCropBotanical, drawGlassCloche, drawWildWeed } from './botanicals.js';
 import { drawGardener } from './gardener.js';
 
 export class GardenRenderer {
@@ -17,6 +17,26 @@ export class GardenRenderer {
     this.scaleY = 1;
     this.offsetX = 0;
     this.offsetY = 0;
+    this.paperPattern = this.buildPaperGrain();
+  }
+
+  /** Lightweight procedural watercolor paper grain generated once offline at startup. */
+  buildPaperGrain() {
+    const tile = document.createElement('canvas');
+    tile.width = 96;
+    tile.height = 96;
+    const g = tile.getContext('2d');
+    if (!g) return null;
+    for (let y = 0; y < 96; y += 2) {
+      for (let x = 0; x < 96; x += 2) {
+        const hash = ((x * 73856093) ^ (y * 19349663)) & 255;
+        const lum = hash > 128 ? 255 : 42;
+        const alpha = (hash % 18) * 0.0022;
+        g.fillStyle = `rgba(${lum}, ${lum}, ${lum}, ${alpha})`;
+        g.fillRect(x, y, 2, 2);
+      }
+    }
+    return this.ctx.createPattern(tile, 'repeat');
   }
 
   resize() {
@@ -58,8 +78,8 @@ export class GardenRenderer {
     this.drawCourtyardPaths(ctx, world);
     this.drawFixtures(ctx, world, time);
 
-    // Interleave terraced beds & gardener by Y depth so the gardener naturally walks in front/behind beds
-    const gardenerRow = gardener.y < 292 ? 0 : gardener.y < 454 ? 1 : 2;
+    // Interleave terraced beds & gardener by Y depth so the gardener naturally walks beside beds
+    const gardenerRow = gardener.y < 296 ? 0 : gardener.y < 456 ? 1 : 2;
     for (let b = 0; b < TERRACE_BEDS.length; b += 1) {
       this.drawRaisedBed(ctx, world, b, time);
       if (b === gardenerRow) {
@@ -67,11 +87,18 @@ export class GardenRenderer {
       }
     }
 
+    this.drawCompanionLinks(ctx, world, time);
+    this.drawFlyingProduce(ctx, world);
     this.drawPollinators(ctx, world, time);
     this.drawWeatherOverlay(ctx, world, time);
     this.drawParticles(ctx, world);
     this.drawPopups(ctx, world);
     this.drawSunbeamsAndAtmosphere(ctx, world, time);
+
+    if (this.paperPattern) {
+      ctx.fillStyle = this.paperPattern;
+      ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+    }
 
     ctx.restore();
   }
@@ -86,7 +113,7 @@ export class GardenRenderer {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WORLD.width, 138);
 
-    // Soft rolling orchard hills & distant cypress silhouettes
+    // Soft rolling orchard hills & distant cypress trees
     ctx.fillStyle = season.id === 'autumn' ? '#b3a378' : '#a8c698';
     ctx.beginPath();
     ctx.moveTo(0, 132);
@@ -98,14 +125,22 @@ export class GardenRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Main sunlit meadow ground
+    // Distant orchard cypress silhouettes
+    ctx.fillStyle = season.id === 'autumn' ? '#8c7e52' : '#7ea26b';
+    for (const [tx, th] of [[155, 34], [182, 26], [1075, 36], [1106, 28]]) {
+      ctx.beginPath();
+      ctx.ellipse(tx, 102 - th * 0.3, 8, th * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Main sunlit meadow ground with soft radial dappled light
     const meadow = ctx.createLinearGradient(0, 128, 0, WORLD.height);
     meadow.addColorStop(0, season.meadowTop);
     meadow.addColorStop(1, season.meadowBottom);
     ctx.fillStyle = meadow;
     ctx.fillRect(0, 128, WORLD.width, WORLD.height - 128);
 
-    // Warm limestone garden back wall with mortar courses & terracotta pots
+    // Warm limestone garden back wall with mortar courses
     ctx.fillStyle = '#ddd0b8';
     ctx.fillRect(0, 104, WORLD.width, 32);
     ctx.fillStyle = '#efe5d1';
@@ -113,7 +148,6 @@ export class GardenRenderer {
     ctx.fillStyle = 'rgba(72, 54, 34, 0.18)';
     ctx.fillRect(0, 136, WORLD.width, 8);
 
-    // Subtle limestone masonry seams
     ctx.strokeStyle = 'rgba(130, 108, 78, 0.28)';
     ctx.lineWidth = 1.2;
     for (let x = 24; x < WORLD.width; x += 72) {
@@ -123,10 +157,21 @@ export class GardenRenderer {
       ctx.stroke();
     }
 
-    // Cascading hedgerow ivy & seasonal wall flowers along top stone wall
+    // Charming terracotta herb pots perched on the stone garden wall
+    for (const px of [126, 294, 1148]) {
+      this.drawWallTerracottaPot(ctx, px, 101, season.id, time);
+    }
+
+    // Visible Mason Bee Hotel upgrade mounted on the limestone wall!
+    if (world.upgrades?.beeHotel) {
+      this.drawMasonBeeHotel(ctx, 976, 106, time);
+    }
+
+    // Cascading hedgerow ivy & seasonal blossoms along top stone wall
     const leafCol = season.id === 'autumn' ? '#9e7c3a' : '#4d8242';
     const blossomCol = season.id === 'spring' ? '#f9d4dc' : season.id === 'summer' ? '#ffd35c' : '#e07a3b';
     for (let x = 56; x < WORLD.width - 40; x += 116) {
+      if (world.upgrades?.beeHotel && Math.abs(x - 976) < 42) continue;
       const sway = Math.sin(time * 1.4 + x * 0.02) * 1.5;
       ctx.fillStyle = leafCol;
       ctx.beginPath();
@@ -148,16 +193,95 @@ export class GardenRenderer {
       this.drawShrubCluster(ctx, WORLD.width - 14, y + 18, 36, hedgeColA, hedgeColB);
     }
 
-    // Wild meadow clovers / autumn fallen leaves dotted on the lawn edges
-    for (let i = 0; i < 34; i += 1) {
+    // Wild meadow clovers, grass tufts & seasonal fallen leaves dotted on the lawn borders
+    for (let i = 0; i < 44; i += 1) {
       const mx = 42 + ((i * 173) % 1196);
       const my = 148 + ((i * 97) % 510);
-      if (mx > 132 && mx < 1148 && my > 152 && my < 615) continue;
+      if (mx > 136 && mx < 1144 && my > 150 && my < 632) continue;
       ctx.fillStyle = season.id === 'autumn' ? (i % 2 === 0 ? '#c96f2e' : '#d6a43e') : (i % 3 === 0 ? '#f7f2dc' : '#a9cb7f');
       ctx.beginPath();
-      ctx.ellipse(mx, my, 3.8, 2.2, i * 0.7, 0, Math.PI * 2);
+      ctx.ellipse(mx, my, 4, 2.3, i * 0.7, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  drawWallTerracottaPot(ctx, x, y, seasonId, time) {
+    const sway = Math.sin(time * 1.8 + x) * 1.2;
+    ctx.save();
+    ctx.translate(x, y);
+    // Foliage bush in pot
+    ctx.fillStyle = seasonId === 'autumn' ? '#a67b35' : '#4c8c42';
+    ctx.beginPath();
+    ctx.arc(-5 + sway, -12, 7.5, 0, Math.PI * 2);
+    ctx.arc(5 + sway, -11, 7, 0, Math.PI * 2);
+    ctx.arc(0 + sway, -16, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = seasonId === 'spring' ? '#f799ab' : seasonId === 'summer' ? '#ffd54f' : '#e3772e';
+    ctx.beginPath();
+    ctx.arc(-3 + sway, -16, 2.5, 0, Math.PI * 2);
+    ctx.arc(4 + sway, -12, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+    // Terracotta clay pot
+    ctx.fillStyle = '#c86841';
+    ctx.strokeStyle = '#7e3c20';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-10, -7);
+    ctx.lineTo(10, -7);
+    ctx.lineTo(7, 5);
+    ctx.lineTo(-7, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d9784e';
+    ctx.fillRect(-11.5, -9.5, 23, 3.8);
+    ctx.restore();
+  }
+
+  drawMasonBeeHotel(ctx, x, y, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    // Pitched cedar sanctuary box mounted on garden wall
+    ctx.fillStyle = '#9a6536';
+    ctx.strokeStyle = '#573619';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-22, -4);
+    ctx.lineTo(0, -22);
+    ctx.lineTo(22, -4);
+    ctx.lineTo(19, 20);
+    ctx.lineTo(-19, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Recessed bamboo nesting reed holes
+    ctx.fillStyle = '#3b2413';
+    ctx.fillRect(-14, -2, 28, 18);
+    ctx.fillStyle = '#d8b46d';
+    for (let r = 0; r < 2; r += 1) {
+      for (let c = 0; c < 4; c += 1) {
+        ctx.beginPath();
+        ctx.arc(-10 + c * 6.6, 3 + r * 8, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#24140a';
+        ctx.beginPath();
+        ctx.arc(-10 + c * 6.6, 3 + r * 8, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d8b46d';
+      }
+    }
+
+    // Little golden hover bee outside hotel entrance
+    const bx = Math.cos(time * 3.5) * 14;
+    const by = -14 + Math.sin(time * 5.2) * 5;
+    ctx.fillStyle = '#ffd347';
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 4, 2.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#291f16';
+    ctx.fillRect(bx - 1, by - 2.5, 1.6, 5);
+    ctx.restore();
   }
 
   drawShrubCluster(ctx, x, y, r, dark, light) {
@@ -190,13 +314,19 @@ export class GardenRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Subtle limestone flagstones on the walkways between beds
-    ctx.fillStyle = 'rgba(255, 250, 236, 0.56)';
+    // Subtle limestone flagstones with tiny sage moss tufts along walkways
     for (const py of [287, 446]) {
       for (let px = 176; px < 1096; px += 62) {
+        ctx.fillStyle = 'rgba(255, 250, 236, 0.56)';
         ctx.beginPath();
         ctx.roundRect(px, py, 48, 22, 8);
         ctx.fill();
+        if (px % 124 === 52) {
+          ctx.fillStyle = 'rgba(110, 148, 82, 0.45)';
+          ctx.beginPath();
+          ctx.arc(px + 52, py + 17, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 
@@ -223,7 +353,7 @@ export class GardenRenderer {
     ctx.roundRect(fx + 5, fy + 10, fw, fh + 10, 12);
     ctx.fill();
 
-    // Front 2.5D cedar timber face
+    // Front 2.5D cedar timber face with woodgrain plank seam
     const frontGrad = ctx.createLinearGradient(fx, fy + fh - 4, fx, fy + fh + 14);
     frontGrad.addColorStop(0, '#8a5834');
     frontGrad.addColorStop(1, '#5d3a20');
@@ -232,9 +362,16 @@ export class GardenRenderer {
     ctx.roundRect(fx, fy + fh - 8, fw, 20, [0, 0, 10, 10]);
     ctx.fill();
 
+    ctx.strokeStyle = 'rgba(54, 32, 14, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(fx + 10, fy + fh + 2);
+    ctx.lineTo(fx + fw - 10, fy + fh + 2);
+    ctx.stroke();
+
     // Top beveled cedar plank frame
     const topGrad = ctx.createLinearGradient(fx, fy, fx, fy + fh);
-    topGrad.addColorStop(0, '#c08754');
+    topGrad.addColorStop(0, '#c28956');
     topGrad.addColorStop(0.5, '#a86e3f');
     topGrad.addColorStop(1, '#925d33');
     ctx.fillStyle = topGrad;
@@ -256,6 +393,30 @@ export class GardenRenderer {
     ctx.beginPath();
     ctx.roundRect(bed.x - 4, bed.y - 4, totalW + 8, bed.cellH + 8, 6);
     ctx.fill();
+
+    // Visible Copper Drip Irrigation Pipe along the back rim of every raised bed when upgraded!
+    if (world.upgrades?.dripPipes) {
+      const pipeY = bed.y - 2.5;
+      ctx.strokeStyle = '#d47f3d';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(bed.x + 2, pipeY);
+      ctx.lineTo(bed.x + totalW - 2, pipeY);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 232, 186, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bed.x + 4, pipeY - 0.8);
+      ctx.lineTo(bed.x + totalW - 4, pipeY - 0.8);
+      ctx.stroke();
+      for (let c = 0; c < bed.cols; c += 1) {
+        const nx = bed.x + c * (bed.cellW + bed.gapX) + bed.cellW * 0.5;
+        ctx.fillStyle = '#e5b249';
+        ctx.beginPath();
+        ctx.arc(nx, pipeY + 1.5, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     // Individual garden plots inside this raised bed
     for (let c = 0; c < bed.cols; c += 1) {
@@ -358,11 +519,11 @@ export class GardenRenderer {
       }
     }
 
-    // Subtle companion-boost shimmer when next to a blooming Marigold or Lavender
+    // Companion-boost glow rim when next to a blooming Marigold or Lavender
     const syn = getNeighborSynergies(world.plots, bedIndex, colIndex);
     if (plot.crop && (syn.hasPollinator || syn.hasSoilKeeper)) {
-      ctx.strokeStyle = syn.hasPollinator ? 'rgba(247, 198, 64, 0.45)' : 'rgba(164, 134, 228, 0.45)';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = syn.hasPollinator ? 'rgba(247, 198, 64, 0.52)' : 'rgba(164, 134, 228, 0.52)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.roundRect(rect.x + 2, rect.y + 2, rect.w - 4, rect.h - 4, 4);
       ctx.stroke();
@@ -379,25 +540,32 @@ export class GardenRenderer {
       ctx.stroke();
     }
 
+    // Wild clover / dandelion weed on open resting soil
+    if (!plot.crop && plot.weed) {
+      drawWildWeed(ctx, plot.weed, cx, cy, time, bedIndex * 7 + colIndex);
+    }
+
     // Planted botanical crop
     if (plot.crop) {
       drawCropBotanical(ctx, plot.crop, cx, cy, time, bedIndex * 9 + colIndex);
 
-      // Gentle thirst droplet cue only when the plant actually needs water
       const spec = CROP_BY_ID[plot.crop.id];
+      // Arched Glass Frost Cloche over tender crops on Frost Watch nights when upgraded!
+      if (world.upgrades?.glassCloche && world.weather.frostRisk && spec && !spec.frostHardy && !plot.crop.wilted) {
+        drawGlassCloche(ctx, cx, cy);
+      }
+
       if (!plot.crop.wilted && spec && plot.moisture < spec.waterNeed) {
         const bob = Math.sin(time * 4.5 + colIndex) * 2.5;
         this.drawDropletBadge(ctx, rect.x + rect.w - 15, rect.y + 16 + bob);
       }
-
-      // Crisp ready-to-harvest golden star badge on ripe crops
       if (!plot.crop.wilted && plot.crop.stage === 4) {
         const bob = Math.sin(time * 3.8 + colIndex) * 2;
         this.drawRipeBadge(ctx, rect.x + rect.w - 15, rect.y + 15 + bob);
       }
     }
 
-    // Subtle moisture meter pill at bottom edge of plot when hovered or actively watered
+    // Subtle moisture bar at bottom edge when hovered or actively watered
     if (isHovered || plot.wetFlash > 0.15) {
       const barW = rect.w - 18;
       const bx = rect.x + 9;
@@ -410,6 +578,74 @@ export class GardenRenderer {
       ctx.beginPath();
       ctx.roundRect(bx, by, barW * wetT, 4.5, 2);
       ctx.fill();
+    }
+  }
+
+  /** Draw glowing botanical synergy arcs when hovering a companion flower or boosted crop. */
+  drawCompanionLinks(ctx, world, time) {
+    const focus = world.hoveredPlot;
+    if (!focus) return;
+    const plot = world.getPlot(focus.bed, focus.col);
+    if (!plot || !plot.crop || plot.crop.wilted) return;
+    const spec = CROP_BY_ID[plot.crop.id];
+    const center = world.getPlotCenter(focus.bed, focus.col);
+
+    const offsets = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.lineDashOffset = -time * 18;
+    ctx.lineWidth = 2.2;
+
+    for (const [dr, dc] of offsets) {
+      const nb = focus.bed + dr;
+      const nc = focus.col + dc;
+      const nPlot = world.getPlot(nb, nc);
+      if (!nPlot || !nPlot.crop || nPlot.crop.wilted) continue;
+      const nSpec = CROP_BY_ID[nPlot.crop.id];
+
+      const isSelfCompanion = spec?.companionTag && plot.crop.age >= Math.max(1, spec.daysToMature - 1);
+      const isNeighborCompanion = nSpec?.companionTag && nPlot.crop.age >= Math.max(1, nSpec.daysToMature - 1);
+      if (!isSelfCompanion && !isNeighborCompanion) continue;
+
+      const tag = isSelfCompanion ? spec.companionTag : nSpec.companionTag;
+      ctx.strokeStyle = tag === 'pollinator' ? 'rgba(247, 198, 56, 0.85)' : 'rgba(164, 130, 232, 0.85)';
+      const nCenter = world.getPlotCenter(nb, nc);
+      const mx = (center.x + nCenter.x) * 0.5;
+      const my = (center.y + nCenter.y) * 0.5 - 24;
+      ctx.beginPath();
+      ctx.moveTo(center.x, center.y - 8);
+      ctx.quadraticCurveTo(mx, my, nCenter.x, nCenter.y - 8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawFlyingProduce(ctx, world) {
+    for (const item of world.flyingProduce) {
+      const u = Math.max(0, Math.min(1, item.t));
+      const inv = 1 - u;
+      const ctrlX = (item.sx + item.tx) * 0.5;
+      const ctrlY = Math.min(item.sy, item.ty) - 120;
+      const px = inv * inv * item.sx + 2 * inv * u * ctrlX + u * u * item.tx;
+      const py = inv * inv * item.sy + 2 * inv * u * ctrlY + u * u * item.ty;
+      const scale = 1.15 - u * 0.35;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = 'rgba(255, 248, 210, 0.55)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = item.accent;
+      ctx.beginPath();
+      ctx.arc(-3, -3, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -479,12 +715,10 @@ export class GardenRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Copper hoops
     ctx.fillStyle = '#c98042';
     ctx.fillRect(-30, -10, 60, 5.5);
     ctx.fillRect(-30, 14, 60, 5.5);
 
-    // Shimmering open rainwater surface
     ctx.fillStyle = '#53a5d9';
     ctx.beginPath();
     ctx.ellipse(0, -23, 25, 9, 0, 0, Math.PI * 2);
@@ -496,8 +730,17 @@ export class GardenRenderer {
     ctx.ellipse(0, -23, ripple + 6, (ripple + 6) * 0.34, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Label pill beneath rain barrel
-    ctx.fillStyle = 'rgba(250, 244, 230, 0.92)';
+    // Gentle pulsing indicator when watering can is empty
+    if (world.waterCan === 0) {
+      const pulse = 0.55 + Math.sin(time * 5) * 0.35;
+      ctx.strokeStyle = `rgba(82, 180, 242, ${pulse})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-34, -29, 68, 66, 14);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(250, 244, 230, 0.94)';
     ctx.strokeStyle = '#8b683b';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -527,7 +770,6 @@ export class GardenRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Rich dark compost heap peeking over top
     ctx.fillStyle = '#3d2817';
     ctx.beginPath();
     ctx.ellipse(0, -18, 25, 11, 0, 0, Math.PI * 2);
@@ -538,11 +780,11 @@ export class GardenRenderer {
     ctx.ellipse(4, -25, 6, 3.2, 0.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(250, 244, 230, 0.92)';
+    ctx.fillStyle = 'rgba(250, 244, 230, 0.94)';
     ctx.strokeStyle = '#8b683b';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-40, 34, 80, 21, 10);
+    ctx.roundRect(-42, 34, 84, 21, 10);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#263a28';
@@ -560,7 +802,6 @@ export class GardenRenderer {
     ctx.ellipse(0, 34, 36, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Wooden harvest crate
     ctx.fillStyle = '#ba854d';
     ctx.strokeStyle = '#694422';
     ctx.lineWidth = 2;
@@ -569,7 +810,6 @@ export class GardenRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Colorful produce peeking from crate
     for (const [px, py, col] of [[-14, -10, '#d93848'], [-2, -13, '#f09c2b'], [11, -11, '#8558c4'], [4, -7, '#db4228']]) {
       ctx.fillStyle = col;
       ctx.beginPath();
@@ -577,7 +817,6 @@ export class GardenRenderer {
       ctx.fill();
     }
 
-    // Charming mini striped awning canopy above crate
     for (let s = 0; s < 5; s += 1) {
       ctx.fillStyle = s % 2 === 0 ? '#c45339' : '#fbf2de';
       ctx.fillRect(-34 + s * 13.6, -34, 13.6, 16);
@@ -621,7 +860,6 @@ export class GardenRenderer {
         ctx.lineTo(-1, 3);
         ctx.stroke();
       } else {
-        // Fuzzy golden bumblebee
         const buzz = Math.sin(time * 24 + bug.phase) * 1.5;
         ctx.fillStyle = 'rgba(240, 250, 255, 0.8)';
         ctx.beginPath();
@@ -714,7 +952,6 @@ export class GardenRenderer {
 
   drawSunbeamsAndAtmosphere(ctx, world, time) {
     ctx.save();
-    // Diagonal sunlit god-rays across the terraced garden
     if (world.weather.id !== 'rain') {
       const beam = ctx.createLinearGradient(120, 0, 740, 620);
       beam.addColorStop(0, world.season.sunColor);
@@ -729,13 +966,28 @@ export class GardenRenderer {
       ctx.fill();
     }
 
-    // Floating sunlit pollen motes
+    // Floating sunlit pollen motes (and warm blinking dusk fireflies when timeOfDay > 0.72)
+    const isDusk = world.timeOfDay > 0.72;
     for (const m of world.ambientMotes) {
-      const alpha = 0.25 + Math.sin(time * 2 + m.phase) * 0.2;
-      ctx.fillStyle = `rgba(255, 248, 210, ${Math.max(0.08, alpha)})`;
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
-      ctx.fill();
+      const pulse = Math.max(0.08, 0.25 + Math.sin(time * (isDusk ? 3.4 : 2) + m.phase) * 0.28);
+      if (isDusk) {
+        ctx.fillStyle = `rgba(255, 225, 112, ${pulse * 1.4})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size * 1.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(255, 248, 210, ${pulse})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Warm golden sunrise light wash right after waking up at dawn
+    if (world.sunriseTimer > 0) {
+      const t = world.sunriseTimer / 1.4;
+      ctx.fillStyle = `rgba(255, 232, 152, ${t * 0.28})`;
+      ctx.fillRect(0, 0, WORLD.width, WORLD.height);
     }
 
     // Warm golden-hour / dusk tint as the day winds down

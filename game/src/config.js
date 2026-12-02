@@ -13,8 +13,40 @@ export const WORLD = {
   startingCoins: 65,
   compostCost: 14,
   mulchCost: 10,
-  canUpgradeCost: 95,
+  canUpgradeCost: 85,
 };
+
+/** Four visible courtyard upgrades displayed directly in the garden when purchased. */
+export const GARDEN_UPGRADES = [
+  {
+    id: 'brassRose',
+    name: 'Brass Rose Nozzle',
+    cost: 85,
+    short: '14 pours + splashes side beds',
+    detail: 'Upgrades can to 14 pours and splashes +24% water onto adjacent plots.',
+  },
+  {
+    id: 'dripPipes',
+    name: 'Copper Drip Pipes',
+    cost: 115,
+    short: '+18% dawn moisture on all beds',
+    detail: 'Installs copper irrigation rails along every raised cedar bed.',
+  },
+  {
+    id: 'beeHotel',
+    name: 'Mason Bee Hotel',
+    cost: 105,
+    short: '+Gold heirloom odds + extra bees',
+    detail: 'Mounts a cedar bee sanctuary on the garden wall to pollinate every bed.',
+  },
+  {
+    id: 'glassCloche',
+    name: 'Glass Frost Cloches',
+    cost: 95,
+    short: 'Shields all vines from frost',
+    detail: 'Places arched glass cloche hoops over tender crops on Frost Watch nights.',
+  },
+];
 
 /** Raised cedar garden beds arranged in three sunlit terraced rows so the beds own the frame. */
 export const TERRACE_BEDS = [

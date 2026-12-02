@@ -8,6 +8,7 @@ import { CROP_BY_ID } from './crops.js';
 function settleVisualEffects(world) {
   world.particles = [];
   world.popups = [];
+  world.flyingProduce = [];
   world.dawnBanner = null;
   for (const row of world.plots) {
     for (const plot of row) {
@@ -104,6 +105,7 @@ function harvestRipeBeds(world, limit = 4, onlyIds = null, skipCoords = []) {
 /** Play forward from Day 1 using real game actions to stage each authentic showcase frame. */
 export function stageGameplayScene(shotName, world, gardener) {
   world.reset();
+  world.startPlaying(shotName === 'early');
   gardener.reset();
 
   // ---- Day 1: Early Spring Planting ----
@@ -116,6 +118,7 @@ export function stageGameplayScene(shotName, world, gardener) {
 
   if (shotName === 'early') {
     settleVisualEffects(world);
+    world.guide.visible = true;
     world.selectTool('water');
     const target = world.getPlotCenter(1, 5);
     world.hoveredPlot = { bed: 1, col: 5 };
@@ -178,14 +181,15 @@ export function stageGameplayScene(shotName, world, gardener) {
     return 2.4;
   }
 
-  // ---- Day 5 (Spring Market — cash in Spring roots, upgrade can, plant Summer Lavender & Moonmelons!) ----
+  // ---- Day 5 (Spring Market — cash in Spring roots, install Brass Rose + Drip Pipes, plant Summer crops!) ----
   world.advanceToNextDawn();
   harvestRipeBeds(world, 8, ['radish', 'carrot', 'strawberry', 'marigold']);
   if (world.canFulfillContract(world.getActiveContract())) {
     world.fulfillContract(world.getActiveContract().id);
   }
   world.sellAllHarvests();
-  world.buySupply('canUpgrade');
+  world.buyUpgrade('brassRose');
+  world.buyUpgrade('dripPipes');
   world.buySeed('lavender', 3);
   world.buySeed('moonmelon', 3);
   world.buySeed('tomato', 2);
@@ -236,6 +240,9 @@ export function stageGameplayScene(shotName, world, gardener) {
 
   if (shotName === 'summer') {
     harvestRipeBeds(world, 2, ['strawberry', 'marigold'], [[2, 4], [2, 7], [1, 1], [1, 2], [1, 5], [2, 0], [0, 3], [0, 4]]);
+    world.sellHarvest('radish');
+    world.sellHarvest('carrot');
+    world.buyUpgrade('beeHotel');
     waterDriestBeds(world, 4, 58);
     if (world.waterCan < 9) world.refillWateringCan();
     settleVisualEffects(world);
@@ -254,12 +261,15 @@ export function stageGameplayScene(shotName, world, gardener) {
     return 4.1;
   }
 
-  // ---- Day 10 Solstice Market -> Days 11..14 Autumn Lantern Pumpkins & Crisp Frost! ----
+  // ---- Day 10 Solstice Market -> Days 11..14 Autumn Lantern Pumpkins & Glass Frost Cloches! ----
   harvestRipeBeds(world, 8, ['moonmelon', 'tomato', 'lavender', 'strawberry']);
   if (world.canFulfillContract(world.getActiveContract())) {
     world.fulfillContract(world.getActiveContract().id);
   }
   world.sellAllHarvests();
+  world.buyUpgrade('beeHotel');
+  world.buyUpgrade('dripPipes');
+  world.buyUpgrade('glassCloche');
   world.buySeed('pumpkin', 4);
   world.buySeed('carrot', 3);
   world.buySeed('radish', 2);

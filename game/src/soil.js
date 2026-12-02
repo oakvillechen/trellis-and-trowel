@@ -13,6 +13,7 @@ export function createSoilPlot(bedIndex, colIndex) {
     mulched: false,
     wateredToday: false,
     wetFlash: 0,
+    weed: null, // null | 'clover' | 'dandelion'
     crop: null,
   };
 }
@@ -71,7 +72,7 @@ export function getNeighborSynergies(plots, bedIndex, colIndex) {
  * Resolve overnight moisture carryover, rainfall recharge, evaporation, fertility drift,
  * and crop growth advancement between dusk and dawn.
  */
-export function advancePlotOvernight(plot, plots, season, tomorrowWeatherId) {
+export function advancePlotOvernight(plot, plots, season, tomorrowWeatherId, upgrades = {}) {
   const weather = WEATHER_TYPES[tomorrowWeatherId] ?? WEATHER_TYPES.sunny;
   const synergies = getNeighborSynergies(plots, plot.bedIndex, plot.colIndex);
 
@@ -83,14 +84,16 @@ export function advancePlotOvernight(plot, plots, season, tomorrowWeatherId) {
     moistureBefore: plot.moisture,
     moistureAfter: plot.moisture,
     cropId: plot.crop?.id ?? null,
+    newStage: plot.crop?.stage ?? 0,
   };
 
   if (plot.crop && !plot.crop.wilted) {
     const spec = CROP_BY_ID[plot.crop.id];
     const inSeason = spec.seasons.includes(season.id);
     const moistureAdequate = plot.moisture >= spec.waterNeed;
+    const frostProtected = plot.mulched || Boolean(upgrades.glassCloche);
 
-    if (weather.frostRisk && !spec.frostHardy && !plot.mulched) {
+    if (weather.frostRisk && !spec.frostHardy && !frostProtected) {
       plot.crop.wilted = true;
       report.frosted = true;
       report.wilted = true;
@@ -102,9 +105,10 @@ export function advancePlotOvernight(plot, plots, season, tomorrowWeatherId) {
       plot.crop.age = Math.min(spec.daysToMature, +(plot.crop.age + seasonFactor + richBoost + weatherBonus).toFixed(2));
       plot.crop.daysDry = 0;
       plot.crop.hadRichSoil = plot.crop.hadRichSoil || plot.fertility >= 68;
-      plot.crop.hadPollinator = plot.crop.hadPollinator || synergies.hasPollinator;
+      plot.crop.hadPollinator = plot.crop.hadPollinator || synergies.hasPollinator || Boolean(upgrades.beeHotel);
       const nextStage = plot.crop.age >= spec.daysToMature ? 4 : Math.min(3, Math.floor((plot.crop.age / spec.daysToMature) * 4));
       plot.crop.stage = nextStage;
+      report.newStage = nextStage;
       if (nextStage > prevStage) report.grew = true;
       if (nextStage === 4 && prevStage < 4) report.matured = true;
     } else {
@@ -123,9 +127,10 @@ export function advancePlotOvernight(plot, plots, season, tomorrowWeatherId) {
   if (synergies.hasSoilKeeper) loss = Math.round(loss * 0.78);
   loss = Math.max(4, loss);
 
-  const nextMoisture = Math.max(0, Math.min(100, Math.round(plot.moisture - loss + weather.rainAmount)));
+  const dripBonus = upgrades.dripPipes ? 18 : 0;
+  const nextMoisture = Math.max(0, Math.min(100, Math.round(plot.moisture - loss + weather.rainAmount + dripBonus)));
   plot.moisture = nextMoisture;
-  plot.wateredToday = weather.rainAmount >= 40;
+  plot.wateredToday = weather.rainAmount >= 40 || Boolean(upgrades.dripPipes);
   report.moistureAfter = nextMoisture;
 
   // Bare resting plots recover slight natural fertility overnight.

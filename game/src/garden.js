@@ -1,7 +1,8 @@
-// Trellis & Trowel — Core gardening simulation: planting, watering, composting,
-// harvesting, companion bonuses, seasonal contracts, market trading, and day-end dawn progression.
+// Trellis & Trowel v2 — Core gardening simulation:
+// Planting, watering (with Brass Rose splash), wild clover composting, flying harvest arcs,
+// 4 visible courtyard upgrades, companion bonuses, seasonal contracts, and guided Day 1 onboarding.
 
-import { FIXTURES, TERRACE_BEDS, WORLD } from './config.js';
+import { FIXTURES, GARDEN_UPGRADES, TERRACE_BEDS, WORLD } from './config.js';
 import { CROP_BY_ID, CROPS, getGrowthStage, isCropInSeason } from './crops.js';
 import {
   getCropMarketPrice,
@@ -33,16 +34,36 @@ export class GardenWorld {
     this.maxEnergy = WORLD.dailyEnergy;
     this.waterCan = WORLD.canCapacity;
     this.waterCanMax = WORLD.canCapacity;
-    this.canUpgraded = false;
+
+    this.upgrades = {
+      brassRose: false,
+      dripPipes: false,
+      beeHotel: false,
+      glassCloche: false,
+    };
+
     this.activeTool = 'water';
     this.selectedSeed = 'radish';
     this.hoveredPlot = null;
     this.selectedPlot = { bed: 1, col: 3 };
-    this.phase = 'play'; // 'play' | 'ledger' | 'finale'
+    this.phase = 'intro'; // 'intro' | 'play' | 'ledger' | 'finale'
     this.endlessMode = false;
-    this.timeOfDay = 0.36; // 0 dawn -> 0.5 afternoon -> 0.85 golden hour -> 1.0 dusk
+    this.timeOfDay = 0.32;
+    this.sunriseTimer = 0;
     this.dawnBanner = null;
     this.completedContracts = new Set();
+
+    /** Interactive Day 1 onboarding guide — auto-completes with +20g bonus as new players learn. */
+    this.guide = {
+      visible: true,
+      completed: false,
+      steps: {
+        sow: false,
+        water: false,
+        care: false,
+        endDay: false,
+      },
+    };
 
     this.seeds = {
       radish: 4,
@@ -73,9 +94,11 @@ export class GardenWorld {
 
     this.dailyStats = this.freshDailyStats();
     this.lastOvernight = null;
+    this.harvestStreak = 0;
     this.events = [];
     this.popups = [];
     this.particles = [];
+    this.flyingProduce = [];
     this.ambientMotes = this.createAmbientMotes();
     this.pollinators = this.createPollinators();
 
@@ -89,17 +112,20 @@ export class GardenWorld {
       harvested: 0,
       composted: 0,
       mulched: 0,
+      weedsPulled: 0,
       coinsEarned: 0,
       coinsSpent: 0,
     };
   }
 
-  /** Tuck a few welcoming starter beds into the courtyard on Day 1 so the player sees growth immediately. */
+  /** Tuck welcoming starter sprouts and two wild clover tufts into the courtyard on Day 1. */
   seedWelcomeBed() {
     this.placeCropDirect(0, 1, 'marigold', 1.2, 68, 72, false);
     this.placeCropDirect(1, 2, 'radish', 1.0, 62, 66, false);
     this.placeCropDirect(1, 3, 'carrot', 0.8, 56, 68, false);
     this.placeCropDirect(2, 2, 'strawberry', 0.6, 58, 70, true);
+    this.plots[0][5].weed = 'clover';
+    this.plots[2][6].weed = 'dandelion';
   }
 
   placeCropDirect(bedIndex, colIndex, cropId, age, moisture, fertility, mulched = false) {
@@ -109,6 +135,7 @@ export class GardenWorld {
     plot.moisture = moisture;
     plot.fertility = fertility;
     plot.mulched = mulched;
+    plot.weed = null;
     plot.wateredToday = moisture >= 55;
     plot.crop = {
       id: cropId,
@@ -123,13 +150,41 @@ export class GardenWorld {
     };
   }
 
+  startPlaying(showGuide = true) {
+    this.phase = 'play';
+    this.guide.visible = showGuide && !this.guide.completed;
+  }
+
+  openIntroGuide() {
+    this.phase = 'intro';
+  }
+
+  dismissGuideCard() {
+    this.guide.visible = false;
+  }
+
+  markGuideStep(stepKey) {
+    if (this.guide.completed || !Object.hasOwn(this.guide.steps, stepKey)) return;
+    if (this.guide.steps[stepKey]) return;
+    this.guide.steps[stepKey] = true;
+    const allDone = Object.values(this.guide.steps).every(Boolean);
+    if (allDone) {
+      this.guide.completed = true;
+      this.guide.visible = false;
+      this.coins += 20;
+      this.totalEarned += 20;
+      this.addPopup(640, 210, 'Garden Guide Complete! +20g Bonus', '#2f6d2c');
+      this.pushEvent('guide');
+    }
+  }
+
   createAmbientMotes() {
     const motes = [];
-    for (let i = 0; i < 28; i += 1) {
+    for (let i = 0; i < 34; i += 1) {
       motes.push({
         x: ((i * 197) % 1180) + 50,
         y: ((i * 131) % 580) + 90,
-        size: 1.6 + (i % 3) * 0.9,
+        size: 1.5 + (i % 3) * 0.9,
         phase: i * 0.7,
         speed: 8 + (i % 5) * 3,
       });
@@ -156,6 +211,10 @@ export class GardenWorld {
 
   get weather() {
     return getWeatherForDay(this.day);
+  }
+
+  get canUpgraded() {
+    return this.upgrades.brassRose;
   }
 
   getPlot(bedIndex, colIndex) {
@@ -200,6 +259,34 @@ export class GardenWorld {
     return null;
   }
 
+  /** Friendly hover action label so new players immediately know what clicking does. */
+  getHoverActionHint(bedIndex, colIndex) {
+    const plot = this.getPlot(bedIndex, colIndex);
+    if (!plot) return '';
+    if (plot.weed) {
+      return plot.weed === 'clover' ? 'Click: Pull Wild Clover (+1 Compost)' : 'Click: Pick Dandelion (+6g)';
+    }
+    if (plot.crop && !plot.crop.wilted && plot.crop.stage === 4 && this.activeTool !== 'water') {
+      return `Click: Harvest ${CROP_BY_ID[plot.crop.id].shortName} ★`;
+    }
+    if (this.activeTool === 'water') {
+      return this.upgrades.brassRose ? 'Click: Pour Water (3-Bed Splash)' : 'Click: Pour Water (+56%)';
+    }
+    if (this.activeTool === 'harvest') {
+      if (plot.crop?.wilted) return 'Click: Clear Wilted Stems';
+      if (plot.crop?.stage === 4) return `Click: Harvest ${CROP_BY_ID[plot.crop.id].shortName} ★`;
+      return plot.crop ? 'Growing — water & wait for dawn' : 'Empty bed — choose a seed (5–=)';
+    }
+    if (this.activeTool === 'compost') return 'Click: Enrich Loam (+45% Fertility)';
+    if (this.activeTool === 'mulch') return plot.mulched ? 'Already mulched' : 'Click: Lay Straw Mulch';
+    if (this.activeTool.startsWith('seed:')) {
+      const spec = CROP_BY_ID[this.activeTool.slice(5)];
+      if (plot.crop) return `${CROP_BY_ID[plot.crop.id].shortName} growing here (Right-click: Smart Tend)`;
+      return `Click: Sow ${spec.shortName} (${spec.daysToMature}d)`;
+    }
+    return '';
+  }
+
   selectTool(toolId) {
     this.activeTool = toolId;
     if (toolId.startsWith('seed:')) {
@@ -209,14 +296,31 @@ export class GardenWorld {
 
   refillWateringCan() {
     if (this.waterCan >= this.waterCanMax) {
-      this.addPopup(FIXTURES.rainBarrel.x, FIXTURES.rainBarrel.y - 38, 'Can already full', '#4b86b4');
+      this.addPopup(FIXTURES.rainBarrel.x + 12, FIXTURES.rainBarrel.y - 38, 'Can already full', '#4b86b4');
       return false;
     }
     this.waterCan = this.waterCanMax;
+    this.markGuideStep('care');
     this.addPopup(FIXTURES.rainBarrel.x + 12, FIXTURES.rainBarrel.y - 42, `Refilled ${this.waterCanMax}/${this.waterCanMax}`, '#2f7eb3');
     this.spawnSplashParticles(FIXTURES.rainBarrel.x, FIXTURES.rainBarrel.y - 10, 14, '#7cc6f2');
     this.pushEvent('refill');
     return true;
+  }
+
+  /** Context-smart right-click action: harvest ripe -> pull weed -> water thirsty -> sow selected seed. */
+  smartInteractPlot(bedIndex, colIndex) {
+    if (this.phase !== 'play') return { ok: false, reason: 'not-playing' };
+    const plot = this.getPlot(bedIndex, colIndex);
+    if (!plot) return { ok: false, reason: 'invalid' };
+    this.selectedPlot = { bed: bedIndex, col: colIndex };
+    const center = this.getPlotCenter(bedIndex, colIndex);
+
+    if (plot.weed) return this.pullWeed(plot, center);
+    if (plot.crop && !plot.crop.wilted && plot.crop.stage === 4) return this.harvestPlot(plot, center);
+    if (plot.crop && plot.crop.wilted) return this.harvestPlot(plot, center);
+    if (plot.crop) return this.waterPlot(plot, center);
+    if ((this.seeds[this.selectedSeed] ?? 0) > 0) return this.plantPlot(plot, this.selectedSeed, center);
+    return this.waterPlot(plot, center);
   }
 
   /** Perform the active tool's action on a specific garden plot. */
@@ -227,37 +331,53 @@ export class GardenWorld {
     this.selectedPlot = { bed: bedIndex, col: colIndex };
     const center = this.getPlotCenter(bedIndex, colIndex);
 
-    // Smart convenience: clicking a ripe plant while holding a seed harvests it directly.
-    if (this.activeTool.startsWith('seed:') && plot.crop && !plot.crop.wilted && plot.crop.stage === 4) {
+    // Wild clover / dandelion weeds pull cleanly with any click for free compost or coins!
+    if (plot.weed) {
+      return this.pullWeed(plot, center);
+    }
+
+    // Smart convenience: clicking a ripe plant while holding a seed/compost/mulch harvests it directly.
+    if (this.activeTool !== 'water' && plot.crop && !plot.crop.wilted && plot.crop.stage === 4) {
       return this.harvestPlot(plot, center);
     }
 
-    if (this.activeTool === 'water') {
-      return this.waterPlot(plot, center);
-    }
-    if (this.activeTool === 'harvest') {
-      return this.harvestPlot(plot, center);
-    }
-    if (this.activeTool === 'compost') {
-      return this.compostPlot(plot, center);
-    }
-    if (this.activeTool === 'mulch') {
-      return this.mulchPlot(plot, center);
-    }
+    if (this.activeTool === 'water') return this.waterPlot(plot, center);
+    if (this.activeTool === 'harvest') return this.harvestPlot(plot, center);
+    if (this.activeTool === 'compost') return this.compostPlot(plot, center);
+    if (this.activeTool === 'mulch') return this.mulchPlot(plot, center);
     if (this.activeTool.startsWith('seed:')) {
       return this.plantPlot(plot, this.activeTool.slice(5), center);
     }
     return { ok: false, reason: 'unknown-tool' };
   }
 
+  pullWeed(plot, center) {
+    const kind = plot.weed;
+    plot.weed = null;
+    this.dailyStats.weedsPulled += 1;
+    this.markGuideStep('care');
+    this.spawnSoilParticles(center.x, center.y, 14, '#5fa14b');
+    if (kind === 'clover') {
+      this.supplies.compost += 1;
+      this.addPopup(center.x, center.y - 28, 'Clover Pulled! +1 Compost', '#3d7438');
+    } else {
+      this.coins += 6;
+      this.totalEarned += 6;
+      this.dailyStats.coinsEarned += 6;
+      this.addPopup(center.x, center.y - 28, 'Wild Dandelion! +6g', '#a87414');
+    }
+    this.pushEvent('weed');
+    return { ok: true, action: 'weed', kind };
+  }
+
   waterPlot(plot, center) {
     if (this.waterCan <= 0) {
-      this.addPopup(center.x, center.y - 24, 'Can empty! Press R at Barrel', '#b85038');
+      this.addPopup(center.x, center.y - 24, 'Can empty! Click Rain Barrel (R)', '#b85038');
       this.pushEvent('error');
       return { ok: false, reason: 'empty-can' };
     }
     if (this.energy <= 0) {
-      this.addPopup(center.x, center.y - 24, 'Out of energy — End Day', '#b85038');
+      this.addPopup(center.x, center.y - 24, 'Day complete — click End Day ☾', '#b85038');
       this.pushEvent('error');
       return { ok: false, reason: 'no-energy' };
     }
@@ -265,10 +385,28 @@ export class GardenWorld {
     this.waterCan -= 1;
     this.energy -= 1;
     this.dailyStats.watered += 1;
+    this.markGuideStep('water');
     this.advanceClock(0.025);
     if (plot.crop) plot.crop.bounce = 0.8;
     this.spawnSplashParticles(center.x, center.y, 16, '#62b2e8');
-    this.addPopup(center.x, center.y - 30, gained > 0 ? `+${gained}% Water` : 'Soaked 100%', '#2877ad');
+
+    // Brass Rose Nozzle upgrade splashes +24% moisture to left & right neighbor plots!
+    let splashed = 0;
+    if (this.upgrades.brassRose) {
+      for (const dc of [-1, 1]) {
+        const side = this.getPlot(plot.bedIndex, plot.colIndex + dc);
+        if (side) {
+          applyWaterToPlot(side, 24);
+          side.wetFlash = 0.5;
+          const sc = this.getPlotCenter(plot.bedIndex, plot.colIndex + dc);
+          this.spawnSplashParticles(sc.x, sc.y, 6, '#7ec9f5');
+          splashed += 1;
+        }
+      }
+    }
+
+    const splashNote = splashed > 0 ? ' +Splash!' : '';
+    this.addPopup(center.x, center.y - 30, gained > 0 ? `+${gained}% Water${splashNote}` : `Soaked${splashNote}`, '#2877ad');
     this.pushEvent('water', { x: center.x, y: center.y, bed: plot.bedIndex, col: plot.colIndex });
     return { ok: true, action: 'water', gained };
   }
@@ -287,13 +425,14 @@ export class GardenWorld {
       return { ok: false, reason: 'no-seeds' };
     }
     if (this.energy <= 0) {
-      this.addPopup(center.x, center.y - 24, 'Out of energy — End Day', '#b85038');
+      this.addPopup(center.x, center.y - 24, 'Day complete — click End Day ☾', '#b85038');
       this.pushEvent('error');
       return { ok: false, reason: 'no-energy' };
     }
     this.seeds[cropId] -= 1;
     this.energy -= 1;
     this.dailyStats.planted += 1;
+    this.markGuideStep('sow');
     this.advanceClock(0.022);
     const synergies = getNeighborSynergies(this.plots, plot.bedIndex, plot.colIndex);
     plot.crop = {
@@ -303,7 +442,7 @@ export class GardenWorld {
       wilted: false,
       daysDry: 0,
       hadRichSoil: plot.fertility >= 68,
-      hadPollinator: synergies.hasPollinator,
+      hadPollinator: synergies.hasPollinator || this.upgrades.beeHotel,
       plantedDay: this.day,
       bounce: 1,
     };
@@ -316,7 +455,7 @@ export class GardenWorld {
 
   harvestPlot(plot, center) {
     if (!plot.crop) {
-      this.addPopup(center.x, center.y - 24, 'Nothing to harvest here', '#846d54');
+      this.addPopup(center.x, center.y - 24, 'Empty loam — pick a seed (5–=)', '#846d54');
       return { ok: false, reason: 'empty' };
     }
     if (plot.crop.wilted) {
@@ -333,7 +472,7 @@ export class GardenWorld {
       return { ok: false, reason: 'not-ripe' };
     }
     if (this.energy <= 0) {
-      this.addPopup(center.x, center.y - 24, 'Out of energy — End Day', '#b85038');
+      this.addPopup(center.x, center.y - 24, 'Day complete — click End Day ☾', '#b85038');
       this.pushEvent('error');
       return { ok: false, reason: 'no-energy' };
     }
@@ -341,16 +480,16 @@ export class GardenWorld {
     const spec = CROP_BY_ID[plot.crop.id];
     const synergies = getNeighborSynergies(this.plots, plot.bedIndex, plot.colIndex);
     const rich = plot.fertility >= 68 || plot.crop.hadRichSoil;
-    const pollinated = synergies.hasPollinator || plot.crop.hadPollinator;
+    const pollinated = synergies.hasPollinator || plot.crop.hadPollinator || this.upgrades.beeHotel;
     const quality = rich && pollinated ? 'gold' : rich || pollinated ? 'silver' : 'standard';
 
     this.harvests[spec.id][quality] += 1;
     this.energy -= 1;
     this.totalHarvests += 1;
     this.dailyStats.harvested += 1;
+    this.harvestStreak += 1;
     this.advanceClock(0.025);
 
-    // Harvesting draws nutrients from soil, rewarding compost & rotation.
     plot.fertility = Math.max(12, plot.fertility - spec.fertilityDraw);
 
     if (spec.regrowDays > 0) {
@@ -364,25 +503,28 @@ export class GardenWorld {
     const starPrefix = quality === 'gold' ? '★ ' : quality === 'silver' ? '✦ ' : '';
     const valuePreview = getCropMarketPrice(spec.id, this.day, quality);
     this.spawnHarvestBurst(center.x, center.y - 8, spec.color, spec.accent);
-    this.addPopup(center.x, center.y - 34, `${starPrefix}${spec.shortName} (+${valuePreview}g val)`, '#b45a16');
+    this.spawnFlyingProduce(center.x, center.y - 10, spec.id, spec.color, spec.accent);
+    this.addPopup(center.x, center.y - 34, `${starPrefix}${spec.shortName} (+${valuePreview}g)`, '#b45a16');
     this.pushEvent('harvest', { x: center.x, y: center.y, cropId: spec.id, quality });
     return { ok: true, action: 'harvest', cropId: spec.id, quality };
   }
 
   compostPlot(plot, center) {
     if (this.supplies.compost <= 0) {
-      this.addPopup(center.x, center.y - 24, 'No compost — buy at Stall (M)', '#b85038');
+      this.addPopup(center.x, center.y - 24, 'No compost — buy at Stall (M) or pull clover', '#b85038');
       this.pushEvent('error');
       return { ok: false, reason: 'no-compost' };
     }
     if (this.energy <= 0) {
-      this.addPopup(center.x, center.y - 24, 'Out of energy — End Day', '#b85038');
+      this.addPopup(center.x, center.y - 24, 'Day complete — click End Day ☾', '#b85038');
+      this.pushEvent('error');
       return { ok: false, reason: 'no-energy' };
     }
     const gained = applyCompostToPlot(plot, 45);
     this.supplies.compost -= 1;
     this.energy -= 1;
     this.dailyStats.composted += 1;
+    this.markGuideStep('care');
     this.advanceClock(0.02);
     this.spawnSoilParticles(center.x, center.y, 14, '#8c652b');
     this.addPopup(center.x, center.y - 28, `+${gained}% Rich Loam`, '#6d501b');
@@ -401,13 +543,15 @@ export class GardenWorld {
       return { ok: false, reason: 'no-mulch' };
     }
     if (this.energy <= 0) {
-      this.addPopup(center.x, center.y - 24, 'Out of energy — End Day', '#b85038');
+      this.addPopup(center.x, center.y - 24, 'Day complete — click End Day ☾', '#b85038');
+      this.pushEvent('error');
       return { ok: false, reason: 'no-energy' };
     }
     applyMulchToPlot(plot);
     this.supplies.mulch -= 1;
     this.energy -= 1;
     this.dailyStats.mulched += 1;
+    this.markGuideStep('care');
     this.advanceClock(0.02);
     this.spawnSoilParticles(center.x, center.y + 6, 12, '#d1a854');
     this.addPopup(center.x, center.y - 28, 'Straw Mulched (½ drying)', '#9e7420');
@@ -427,19 +571,32 @@ export class GardenWorld {
     return true;
   }
 
-  buySupply(kind) {
-    const cost = kind === 'compost' ? WORLD.compostCost : kind === 'mulch' ? WORLD.mulchCost : WORLD.canUpgradeCost;
-    if (this.coins < cost) return false;
-    if (kind === 'canUpgrade') {
-      if (this.canUpgraded) return false;
-      this.coins -= cost;
-      this.dailyStats.coinsSpent += cost;
-      this.canUpgraded = true;
+  buyUpgrade(upgradeId) {
+    const upg = GARDEN_UPGRADES.find((u) => u.id === upgradeId);
+    if (!upg || this.upgrades[upgradeId] || this.coins < upg.cost) return false;
+    this.coins -= upg.cost;
+    this.dailyStats.coinsSpent += upg.cost;
+    this.upgrades[upgradeId] = true;
+
+    if (upgradeId === 'brassRose') {
       this.waterCanMax = WORLD.upgradedCanCapacity;
       this.waterCan = this.waterCanMax;
-      this.pushEvent('coin');
-      return true;
+    } else if (upgradeId === 'beeHotel') {
+      this.pollinators.push(
+        { kind: 'bee', x: 760, y: 215, vx: 24, vy: 9, phase: 0.9, color: '#ffd347', accent: '#2c241b' },
+        { kind: 'bee', x: 420, y: 360, vx: -21, vy: 8, phase: 2.3, color: '#ffd347', accent: '#2c241b' },
+      );
     }
+    this.pushEvent('upgrade');
+    return true;
+  }
+
+  buySupply(kind) {
+    if (kind === 'canUpgrade' || kind === 'brassRose') {
+      return this.buyUpgrade('brassRose');
+    }
+    const cost = kind === 'compost' ? WORLD.compostCost : WORLD.mulchCost;
+    if (this.coins < cost) return false;
     this.coins -= cost;
     this.dailyStats.coinsSpent += cost;
     this.supplies[kind] += 1;
@@ -532,12 +689,12 @@ export class GardenWorld {
 
     for (const row of this.plots) {
       for (const plot of row) {
-        if (plot.moisture >= 35 || tomorrowWeather.rainAmount >= 40) dampBeds += 1;
+        if (plot.moisture >= 35 || tomorrowWeather.rainAmount >= 40 || this.upgrades.dripPipes) dampBeds += 1;
         else dryBeds += 1;
         if (plot.crop && !plot.crop.wilted) {
           activeCrops += 1;
           const spec = CROP_BY_ID[plot.crop.id];
-          if (tomorrowWeather.frostRisk && !spec.frostHardy && !plot.mulched) {
+          if (tomorrowWeather.frostRisk && !spec.frostHardy && !plot.mulched && !this.upgrades.glassCloche) {
             frostAtRisk += 1;
           } else if (plot.crop.stage < 4 && plot.moisture >= spec.waterNeed) {
             const richBoost = plot.fertility >= 72 ? 0.25 : 0;
@@ -564,6 +721,7 @@ export class GardenWorld {
   openDuskLedger() {
     this.phase = 'ledger';
     this.timeOfDay = 0.88;
+    this.pushEvent('ledger');
   }
 
   closeDuskLedger() {
@@ -572,7 +730,7 @@ export class GardenWorld {
     }
   }
 
-  /** Advance to the next morning, resolving overnight soil carryover and growth stages. */
+  /** Advance to the next morning, resolving overnight soil carryover, growth pops, and sunrise sweep. */
   advanceToNextDawn() {
     if (this.day >= WORLD.maxDays && !this.endlessMode) {
       this.phase = 'finale';
@@ -587,12 +745,23 @@ export class GardenWorld {
     let frostedCount = 0;
     let moistureSum = 0;
     let plotCount = 0;
+    const growthPops = [];
 
     for (const row of this.plots) {
       for (const plot of row) {
-        const rep = advancePlotOvernight(plot, this.plots, currentSeason, nextWeatherEntry.weather);
+        const rep = advancePlotOvernight(plot, this.plots, currentSeason, nextWeatherEntry.weather, this.upgrades);
         plot.wetFlash = 0;
-        if (rep.grew) grewCount += 1;
+        if (rep.grew) {
+          grewCount += 1;
+          if (plot.crop) plot.crop.bounce = 0.9;
+          const pt = this.getPlotCenter(plot.bedIndex, plot.colIndex);
+          growthPops.push({
+            x: pt.x,
+            y: pt.y - 24,
+            text: rep.matured ? 'Ripe ★' : '+Grew',
+            color: rep.matured ? '#b45a16' : '#357432',
+          });
+        }
         if (rep.matured) maturedCount += 1;
         if (rep.wilted) wiltedCount += 1;
         if (rep.frosted) frostedCount += 1;
@@ -601,13 +770,26 @@ export class GardenWorld {
       }
     }
 
+    // Sprout 1–2 friendly wild clover/dandelion tufts on open resting plots each morning
+    const weedSlot = (nextDay * 5) % 8;
+    const weedBed = nextDay % 3;
+    const openPlot = this.plots[weedBed][weedSlot];
+    if (openPlot && !openPlot.crop && !openPlot.weed) {
+      openPlot.weed = nextDay % 2 === 0 ? 'clover' : 'dandelion';
+    }
+
     this.day = nextDay;
     this.energy = this.maxEnergy;
     this.timeOfDay = 0.24;
+    this.sunriseTimer = 1.4;
     this.phase = 'play';
     this.particles = [];
-    this.popups = [];
+    this.popups = growthPops.slice(0, 6).map((p) => ({ ...p, life: 1.8, maxLife: 1.8 }));
+    this.flyingProduce = [];
+    this.harvestStreak = 0;
     this.dailyStats = this.freshDailyStats();
+    this.markGuideStep('endDay');
+
     this.lastOvernight = {
       day: this.day,
       weather: getWeatherForDay(this.day),
@@ -620,7 +802,7 @@ export class GardenWorld {
     this.dawnBanner = {
       title: `${this.season.name} · Day ${this.day}`,
       subtitle: `${this.weather.label} · ${grewCount} grew · ${maturedCount} ripe · Avg moisture ${this.lastOvernight.avgMoisture}%`,
-      timer: 4.2,
+      timer: 4.5,
     };
     this.pushEvent('dawn');
     return this.lastOvernight;
@@ -632,6 +814,20 @@ export class GardenWorld {
 
   addPopup(x, y, text, color = '#2c3d28') {
     this.popups.push({ x, y, text, color, life: 1.55, maxLife: 1.55 });
+  }
+
+  spawnFlyingProduce(sx, sy, cropId, color, accent) {
+    this.flyingProduce.push({
+      sx,
+      sy,
+      tx: 980,
+      ty: 735,
+      cropId,
+      color,
+      accent,
+      t: 0,
+      duration: 0.68,
+    });
   }
 
   spawnSplashParticles(x, y, count, color) {
@@ -700,6 +896,10 @@ export class GardenWorld {
   }
 
   step(dt) {
+    if (this.sunriseTimer > 0) {
+      this.sunriseTimer = Math.max(0, this.sunriseTimer - dt);
+    }
+
     for (const row of this.plots) {
       for (const plot of row) {
         if (plot.wetFlash > 0) plot.wetFlash = Math.max(0, plot.wetFlash - dt * 1.4);
@@ -707,6 +907,12 @@ export class GardenWorld {
           plot.crop.bounce = Math.max(0, plot.crop.bounce - dt * 2.6);
         }
       }
+    }
+
+    for (let i = this.flyingProduce.length - 1; i >= 0; i -= 1) {
+      const item = this.flyingProduce[i];
+      item.t += dt / item.duration;
+      if (item.t >= 1) this.flyingProduce.splice(i, 1);
     }
 
     for (let i = this.popups.length - 1; i >= 0; i -= 1) {

@@ -1,4 +1,4 @@
-/* Trellis & Trowel — Warm Botanical Almanac Storybook Stylesheet */
+/* Trellis & Trowel v2 — Warm Botanical Almanac Storybook Stylesheet */
 
 :root {
   --vellum: rgba(251, 245, 232, 0.94);
@@ -64,9 +64,9 @@ body {
   right: 14px;
   z-index: 10;
   display: grid;
-  grid-template-columns: 1.15fr auto 1fr;
+  grid-template-columns: 1.05fr auto 1.05fr;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 7px 12px;
   background: var(--vellum);
   border: 1.5px solid var(--brass-soft);
@@ -78,7 +78,7 @@ body {
 .brand-cluster {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -91,7 +91,7 @@ body {
 .game-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 17.5px;
   line-height: 1.05;
   letter-spacing: 0.01em;
   color: var(--ink);
@@ -100,18 +100,18 @@ body {
 
 .resource-row {
   display: flex;
-  gap: 6px;
+  gap: 5px;
 }
 
 .stat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
+  gap: 4px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--vellum-deep);
   border: 1px solid rgba(130, 96, 48, 0.25);
-  font-size: 11.5px;
+  font-size: 11px;
 }
 
 .stat-label {
@@ -132,20 +132,20 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: 1px;
-  padding: 5px 10px;
+  padding: 4px 8px;
   border-radius: 10px;
   border: 1.2px solid rgba(154, 114, 52, 0.35);
   background: rgba(255, 250, 237, 0.9);
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
-  line-height: 1.25;
+  font-size: 10.5px;
+  line-height: 1.2;
   cursor: default;
   text-align: left;
 }
 
 .contract-chip .contract-tag {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -169,8 +169,8 @@ body {
 .calendar-panel {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 10px;
+  gap: 9px;
+  padding: 4px 9px;
   background: linear-gradient(180deg, #fffaf0, #f3e6cc);
   border: 1.5px solid rgba(164, 121, 56, 0.45);
   border-radius: 12px;
@@ -179,20 +179,20 @@ body {
 .season-title {
   display: flex;
   flex-direction: column;
-  padding-right: 8px;
+  padding-right: 7px;
   border-right: 1px solid rgba(164, 121, 56, 0.32);
 }
 
 .season-name {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   line-height: 1.1;
   color: var(--sage);
 }
 
 .season-day {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -200,7 +200,7 @@ body {
 
 .calendar-strip {
   display: flex;
-  gap: 5px;
+  gap: 4px;
 }
 
 .cal-day {
@@ -208,8 +208,8 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 52px;
-  padding: 3px 5px;
+  min-width: 49px;
+  padding: 3px 4px;
   border-radius: 8px;
   background: rgba(255, 252, 245, 0.72);
   border: 1px solid rgba(154, 118, 66, 0.24);
@@ -249,10 +249,10 @@ body {
 }
 
 .cal-label {
-  font-size: 9.5px;
+  font-size: 9.2px;
   font-weight: 600;
   color: var(--ink-muted);
-  max-width: 50px;
+  max-width: 46px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -267,7 +267,7 @@ body {
 }
 
 .demand-pill {
-  font-size: 11px;
+  font-size: 10.8px;
   font-weight: 700;
   color: #8f471c;
   background: rgba(244, 219, 174, 0.78);
@@ -278,15 +278,16 @@ body {
 
 .header-buttons {
   display: flex;
-  gap: 6px;
+  gap: 5px;
 }
 
 .ghost-btn,
 .end-day-btn {
-  padding: 5px 10px;
-  border-radius: 9px;
-  font: 700 11.5px var(--font-ui);
+  padding: 4.5px 8px;
+  border-radius: 8px;
+  font: 700 11px var(--font-ui);
   cursor: pointer;
+  white-space: nowrap;
   transition: transform 0.12s ease, background 0.12s ease;
 }
 
@@ -298,6 +299,11 @@ body {
 
 .ghost-btn:hover {
   background: #e6d5b2;
+}
+
+.ghost-btn[aria-pressed="true"] {
+  opacity: 0.65;
+  text-decoration: line-through;
 }
 
 .end-day-btn {
@@ -315,32 +321,33 @@ body {
 /* ---- Compact Bed Inspector Strip (tucked cleanly in top margin, never blocking beds) ---- */
 .bed-inspector {
   position: fixed;
-  top: 86px;
+  top: 85px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 9;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 5px 14px;
-  background: rgba(251, 245, 231, 0.92);
+  gap: 12px;
+  padding: 4.5px 14px;
+  background: rgba(251, 245, 231, 0.94);
   border: 1.2px solid rgba(154, 114, 58, 0.42);
   border-radius: 999px;
   box-shadow: 0 4px 12px rgba(34, 24, 12, 0.12);
-  font-size: 11.5px;
+  font-size: 11.2px;
   white-space: nowrap;
   pointer-events: none;
 }
 
 .bed-inspector[hidden],
-.dawn-banner[hidden] {
+.dawn-banner[hidden],
+.guide-strip[hidden] {
   display: none;
 }
 
 .insp-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   padding-right: 10px;
   border-right: 1px solid rgba(154, 114, 58, 0.3);
 }
@@ -362,6 +369,15 @@ body {
   font-weight: 600;
 }
 
+.insp-hint {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f5e6c4;
+  color: #794514;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
 .insp-tags {
   padding: 1px 7px;
   border-radius: 999px;
@@ -373,7 +389,7 @@ body {
 
 .dawn-banner {
   position: fixed;
-  top: 86px;
+  top: 85px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 12;
@@ -389,13 +405,71 @@ body {
   pointer-events: none;
 }
 
-.nowrap {
-  white-space: nowrap;
-}
-
 .dawn-banner strong {
   font-family: var(--font-display);
   color: #8c4d14;
+}
+
+/* ---- Day 1 Guided Onboarding Strip (sits in the sunlit grass corridor above bottom dock) ---- */
+.guide-strip {
+  position: fixed;
+  bottom: 124px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(254, 249, 236, 0.96);
+  border: 1.5px solid #c68d30;
+  box-shadow: 0 6px 18px rgba(34, 24, 10, 0.22);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.guide-title {
+  font-weight: 800;
+  color: #7d4812;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.guide-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f2e5c6;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.guide-step.is-done {
+  background: #dff0d8;
+  color: #2f652b;
+  text-decoration: line-through;
+}
+
+.guide-dismiss {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font: 800 13px var(--font-ui);
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.guide-dismiss:hover {
+  color: var(--ink);
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 /* ---- Bottom Dock: Tools (Watering Can) + Seed Pouch + Harvest Basket ---- */
@@ -625,47 +699,157 @@ body {
   font-size: 10px;
 }
 
-/* ---- Native <dialog> Dusk Ledger & Seed Stall (side-docked so beds stay visible!) ---- */
+/* ---- Native <dialog> Base Rules (Modern Web Guidance) ---- */
 dialog:modal {
   overscroll-behavior: contain;
 }
 
 dialog::backdrop {
-  background: rgba(34, 22, 12, 0.24);
+  background: rgba(34, 22, 12, 0.26);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
+/* ---- Welcome & How-to-Play Introduction Dialog ---- */
+.intro-dialog {
+  border: 2px solid #a87634;
+  border-radius: 20px;
+  padding: 0;
+  width: min(740px, 92vw);
+  max-height: calc(100vh - 40px);
+  background: linear-gradient(180deg, #fdf8ec, #f6ebd2);
+  color: var(--ink);
+  box-shadow: 0 22px 54px rgba(24, 16, 8, 0.42);
+}
+
+.intro-content {
+  padding: 22px 26px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.intro-banner {
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid rgba(164, 122, 58, 0.28);
+}
+
+.intro-kicker {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sage);
+}
+
+.intro-banner h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1.1;
+  color: #213422;
+}
+
+.intro-lead {
+  margin: 0 auto;
+  max-width: 580px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.intro-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.intro-card {
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: rgba(255, 252, 244, 0.9);
+  border: 1.3px solid rgba(164, 122, 58, 0.32);
+}
+
+.intro-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #4e8a47;
+  color: #fffdf5;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.intro-card h2 {
+  margin: 0 0 5px;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  color: var(--cedar);
+}
+
+.intro-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--ink);
+}
+
+.intro-tip {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(235, 220, 186, 0.62);
+  border: 1px solid rgba(154, 114, 56, 0.3);
+  font-size: 11.8px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.intro-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+/* ---- Dusk Ledger, Courtyard Upgrades & Seed Stall (side-docked so beds stay visible!) ---- */
 .ledger-dialog {
   border: 2px solid #a87634;
   border-radius: 18px;
   padding: 0;
-  width: min(520px, 92vw);
-  max-height: calc(100vh - 34px);
-  margin: auto 18px auto auto;
+  width: min(540px, 92vw);
+  max-height: calc(100vh - 30px);
+  margin: auto 16px auto auto;
   background: var(--vellum-strong);
   color: var(--ink);
   box-shadow: 0 18px 46px rgba(24, 16, 8, 0.36);
 }
 
 .ledger-content {
-  padding: 16px 18px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .ledger-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 8px;
+  padding-bottom: 7px;
   border-bottom: 1.5px solid rgba(164, 122, 58, 0.3);
 }
 
 .ledger-kicker {
   margin: 0 0 2px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -675,7 +859,7 @@ dialog::backdrop {
 .ledger-header h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: 20px;
   line-height: 1.15;
 }
 
@@ -683,27 +867,27 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  padding: 5px 12px;
+  padding: 4px 11px;
   border-radius: 10px;
   background: #f3e4c3;
   border: 1px solid rgba(164, 122, 58, 0.35);
 }
 
 .ledger-wallet span {
-  font-size: 10px;
+  font-size: 9.5px;
   text-transform: uppercase;
   font-weight: 700;
   color: var(--ink-muted);
 }
 
 .ledger-wallet strong {
-  font-size: 18px;
+  font-size: 17px;
   color: #9e5d12;
 }
 
 .ledger-section h2 {
-  margin: 0 0 6px;
-  font-size: 11px;
+  margin: 0 0 5px;
+  font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -713,21 +897,21 @@ dialog::backdrop {
 .carryover-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 7px;
 }
 
 .carry-card {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px;
-  border-radius: 11px;
+  padding: 7px 9px;
+  border-radius: 10px;
   background: #f5ebd4;
   border: 1px solid rgba(154, 114, 56, 0.3);
 }
 
 .carry-label {
-  font-size: 10px;
+  font-size: 9.8px;
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -736,13 +920,13 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--ink);
 }
 
 .inline-ico {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   display: inline-flex;
 }
 
@@ -752,7 +936,7 @@ dialog::backdrop {
 }
 
 .carry-card small {
-  font-size: 11px;
+  font-size: 10.6px;
   color: var(--ink-muted);
 }
 
@@ -761,66 +945,83 @@ dialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 11px;
+  padding: 7px 9px;
+  border-radius: 10px;
   background: #f6eed8;
   border: 1px solid rgba(164, 122, 58, 0.34);
-  margin-bottom: 7px;
+  margin-bottom: 6px;
 }
 
 .contract-box strong {
-  font-size: 12.5px;
+  font-size: 12px;
 }
 
 .contract-box p {
-  margin: 2px 0 0;
-  font-size: 11px;
+  margin: 1px 0 0;
+  font-size: 10.5px;
   color: var(--ink-muted);
 }
 
 .supply-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
+  margin-bottom: 6px;
 }
 
-.supply-btn {
+.upgrades-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.supply-btn,
+.upgrade-btn {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 6px 8px;
+  gap: 1px;
+  padding: 5px 8px;
   border-radius: 9px;
   border: 1px solid rgba(145, 108, 56, 0.36);
   background: #fffaf0;
   color: var(--ink);
-  font: 700 10.5px var(--font-ui);
+  font: 700 10.3px var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
 
-.supply-btn span {
-  font-size: 10px;
+.supply-btn span,
+.upgrade-btn span {
+  font-size: 9.6px;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 
-.supply-btn:disabled {
-  opacity: 0.52;
+.upgrade-btn.is-owned {
+  background: #e7f3e3;
+  border-color: rgba(74, 126, 69, 0.45);
+  color: #295926;
+}
+
+.supply-btn:disabled,
+.upgrade-btn:disabled {
+  opacity: 0.6;
   cursor: default;
 }
 
 .stall-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 5px;
 }
 
 .stall-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: 10px;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 9px;
   background: #fffcf5;
   border: 1px solid rgba(154, 114, 56, 0.28);
 }
@@ -832,13 +1033,13 @@ dialog::backdrop {
 .stall-crop {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
 .stall-icon {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
 
@@ -849,19 +1050,19 @@ dialog::backdrop {
 
 .stall-crop strong {
   display: block;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.1;
 }
 
 .stall-crop small {
   display: block;
-  font-size: 9.8px;
+  font-size: 9.5px;
   color: var(--ink-muted);
 }
 
 .hot-tag {
   font-style: normal;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 800;
   padding: 1px 4px;
   border-radius: 4px;
@@ -871,12 +1072,12 @@ dialog::backdrop {
 
 .buy-btn,
 .action-btn {
-  padding: 4px 8px;
+  padding: 4px 7px;
   border-radius: 8px;
   border: 1px solid #9f671e;
   background: #f5dfab;
   color: #6b3b0c;
-  font: 800 11px var(--font-ui);
+  font: 800 10.5px var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -892,7 +1093,7 @@ dialog::backdrop {
   border-radius: 8px;
   background: #e1f0dc;
   color: #2f612a;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
 }
 
@@ -900,15 +1101,15 @@ dialog::backdrop {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 6px;
+  padding-top: 5px;
   border-top: 1.5px solid rgba(164, 122, 58, 0.3);
 }
 
 .secondary-btn,
 .primary-btn {
-  padding: 8px 14px;
+  padding: 7px 14px;
   border-radius: 10px;
-  font: 700 12.5px var(--font-ui);
+  font: 700 12px var(--font-ui);
   cursor: pointer;
 }
 

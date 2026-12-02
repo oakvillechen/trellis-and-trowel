@@ -31,8 +31,10 @@
       <div class="action-cluster">
         <span id="hud-demand-pill" class="demand-pill"></span>
         <div class="header-buttons">
+          <button type="button" id="btn-guide" class="ghost-btn" aria-label="Open how to play guide">? Guide</button>
+          <button type="button" id="btn-music" class="ghost-btn" aria-pressed="false" aria-label="Toggle seasonal background music">♫ Music</button>
+          <button type="button" id="btn-mute" class="ghost-btn" aria-pressed="false" aria-label="Mute all audio">SFX On</button>
           <button type="button" id="btn-stall" class="ghost-btn">Stall (M)</button>
-          <button type="button" id="btn-mute" class="ghost-btn" aria-pressed="false">Sound On</button>
           <button type="button" id="btn-end-day" class="end-day-btn">End Day ☾</button>
         </div>
       </div>
@@ -40,6 +42,7 @@
 
     <aside id="bed-inspector" class="bed-inspector" aria-live="polite" hidden></aside>
     <div id="dawn-banner" class="dawn-banner" role="status" aria-live="polite" hidden></div>
+    <aside id="guide-strip" class="guide-strip" aria-label="Day 1 gardening guide checklist" hidden></aside>
 
     <footer class="bottom-dock" aria-label="Garden tools, seed packets, and harvest basket">
       <section class="dock-group tools-group" aria-label="Tools and watering can">
@@ -60,6 +63,41 @@
         <div id="hud-harvests" class="harvest-row"></div>
       </section>
     </footer>
+
+    <dialog id="intro-dialog" class="intro-dialog" closedby="any" aria-labelledby="intro-title">
+      <div class="intro-content">
+        <div class="intro-banner">
+          <p class="intro-kicker">15-Day Botanical Terrace Garden · Spring → Summer → Autumn</p>
+          <h1 id="intro-title">Welcome to Trellis &amp; Trowel</h1>
+          <p class="intro-lead">Tend three sunlit raised cedar beds, read the season's weather calendar, pair companion flowers, and grow prized heirloom harvests before the Autumn Lantern Fair.</p>
+        </div>
+
+        <div class="intro-steps">
+          <article class="intro-card">
+            <span class="intro-badge">1</span>
+            <h2>Sow &amp; Pour</h2>
+            <p>Pick a seed packet (keys <strong>5–=</strong>) to plant empty loam, then hold the <strong>Copper Watering Can (1)</strong> and click or drag across beds. Refill free anytime at the <strong>Rain Barrel (R)</strong>.</p>
+          </article>
+          <article class="intro-card">
+            <span class="intro-badge">2</span>
+            <h2>Soil &amp; Synergy Carry Over</h2>
+            <p>Moisture, <strong>Compost (3)</strong>, and <strong>Straw Mulch (4)</strong> persist overnight. Plant <strong>Marigolds</strong> &amp; <strong>Lavender</strong> next to crops for +25% value &amp; drought guard. Pull wild clover for free Compost!</p>
+          </article>
+          <article class="intro-card">
+            <span class="intro-badge">3</span>
+            <h2>Plan Ahead &amp; Upgrade</h2>
+            <p>Watch Rain, Heatwave &amp; Frost forecasts on the calendar. Unlock visible <strong>Drip Pipes</strong>, a <strong>Mason Bee Hotel</strong>, <strong>Brass Rose</strong> &amp; <strong>Frost Cloches</strong> at the Stall (<strong>M</strong>), then hit <strong>End Day</strong> to watch crops grow!</p>
+          </article>
+        </div>
+
+        <p class="intro-tip"><strong>Controls:</strong> Left-click or drag with active tool · <strong>Right-click</strong> any bed for Smart Tend (harvests ripe crops, pulls weeds, waters, or sows) · <strong>WASD</strong> / Arrows + <strong>Space</strong> · <strong>Enter</strong> to End Day.</p>
+
+        <form method="dialog" class="intro-actions">
+          <button value="start-quiet" class="secondary-btn">Start Quietly (No Music)</button>
+          <button value="start-music" class="primary-btn" autofocus>Start Tending · Spring Day 1 ♫</button>
+        </form>
+      </div>
+    </dialog>
 
     <dialog id="ledger-dialog" class="ledger-dialog" closedby="any" aria-labelledby="ledger-title">
       <div id="ledger-content" class="ledger-content"></div>

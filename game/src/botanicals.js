@@ -725,3 +725,105 @@ function drawHarvestSparkles(ctx, t, accentColor) {
     ctx.restore();
   }
 }
+
+/** Charming wild clover or dandelion tuft sprouting on empty resting loam (pull for free compost/coins!). */
+export function drawWildWeed(ctx, weedKind, cx, cy, time, seedOffset = 0) {
+  const sway = Math.sin(time * 2.2 + seedOffset) * 1.6;
+  ctx.save();
+  ctx.translate(cx, cy + 12);
+
+  ctx.fillStyle = 'rgba(24, 15, 8, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 16, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (weedKind === 'clover') {
+    const sprigs = [[-10, -4], [0, -10], [11, -3], [-4, 1], [6, 2]];
+    for (const [sx, sy] of sprigs) {
+      ctx.fillStyle = '#4e9649';
+      for (let l = 0; l < 3; l += 1) {
+        const a = (l / 3) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(sx + sway * 0.4 + Math.cos(a) * 3.6, sy + Math.sin(a) * 3.2, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#8ad177';
+      ctx.beginPath();
+      ctx.arc(sx + sway * 0.4, sy, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Delicate white clover flower dot
+    ctx.fillStyle = '#fff9eb';
+    ctx.beginPath();
+    ctx.arc(2 + sway * 0.5, -13, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Cheerful wild golden dandelion rosette
+    for (let i = 0; i < 6; i += 1) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.fillStyle = '#47863d';
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * 10, -2 + Math.sin(a) * 5, 8, 3.2, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#5c9c48';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(sway, -11, sway * 1.2, -20);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f2be26';
+    ctx.beginPath();
+    ctx.arc(sway * 1.2, -21, 7.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe778';
+    ctx.beginPath();
+    ctx.arc(sway * 1.2, -21, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/** Delicate arched glass bell cloche protecting tender vines on Autumn Frost Watch nights. */
+export function drawGlassCloche(ctx, cx, cy) {
+  ctx.save();
+  ctx.translate(cx, cy + 16);
+
+  const grad = ctx.createLinearGradient(-26, -54, 26, 8);
+  grad.addColorStop(0, 'rgba(225, 248, 255, 0.42)');
+  grad.addColorStop(0.5, 'rgba(186, 232, 248, 0.16)');
+  grad.addColorStop(1, 'rgba(235, 250, 255, 0.32)');
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = 'rgba(218, 245, 255, 0.84)';
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(-29, 8);
+  ctx.lineTo(-27, -26);
+  ctx.quadraticCurveTo(-24, -54, 0, -56);
+  ctx.quadraticCurveTo(24, -54, 27, -26);
+  ctx.lineTo(29, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Curved glass gleam highlight & brass top finial knob
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-18, -14);
+  ctx.quadraticCurveTo(-17, -38, -6, -46);
+  ctx.stroke();
+
+  ctx.fillStyle = '#d6a03c';
+  ctx.strokeStyle = '#785016';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, -58, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}

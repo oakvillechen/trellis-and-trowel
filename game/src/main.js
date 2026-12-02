@@ -1,4 +1,4 @@
-// Trellis & Trowel — Main application entry, loop, and module orchestration.
+// Trellis & Trowel v2 — Main application entry, animation loop, audio sync, and module wiring.
 
 import { GardenWorld } from './garden.js';
 import { Gardener } from './gardener.js';
@@ -14,18 +14,51 @@ const gardener = new Gardener();
 const renderer = new GardenRenderer(canvas);
 const audio = new GardenAudio();
 
+function syncAudioMood() {
+  audio.syncEnvironment(world.season.id, world.weather.id, world.phase === 'ledger' || world.timeOfDay > 0.72);
+}
+
+function flushAudio() {
+  for (const ev of world.consumeEvents()) {
+    audio.play(ev.type);
+  }
+  syncAudioMood();
+}
+
 const hud = new GardenHud({
+  onStartFromIntro({ withMusic }) {
+    if (!withMusic && !audio.musicMuted) {
+      audio.toggleMusic();
+    }
+    audio.unlock(world.season.id, world.weather.id);
+    world.startPlaying(true);
+    syncAudioMood();
+    hud.sync(world);
+    hud.announce('Started tending Spring Day 1');
+  },
+  onOpenGuide() {
+    world.openIntroGuide();
+    hud.sync(world);
+  },
+  onDismissGuide() {
+    world.dismissGuideCard();
+    hud.sync(world);
+  },
   onSelectTool(toolId) {
+    audio.unlock(world.season.id, world.weather.id);
     world.selectTool(toolId);
     hud.sync(world);
     hud.announce(`Selected ${toolId.replace('seed:', '')}`);
   },
   onOpenLedger() {
+    audio.unlock(world.season.id, world.weather.id);
     world.openDuskLedger();
+    flushAudio();
     hud.sync(world);
   },
   onCloseLedger() {
     world.closeDuskLedger();
+    syncAudioMood();
     hud.sync(world);
   },
   onAdvanceDawn() {
@@ -48,6 +81,13 @@ const hud = new GardenHud({
     if (world.buySupply(kind)) {
       flushAudio();
       hud.sync(world);
+    }
+  },
+  onBuyUpgrade(upgradeId) {
+    if (world.buyUpgrade(upgradeId)) {
+      flushAudio();
+      hud.sync(world);
+      hud.announce(`Unlocked courtyard upgrade ${upgradeId}`);
     }
   },
   onSellCrop(cropId) {
@@ -75,38 +115,43 @@ const hud = new GardenHud({
       hud.announce(`Delivered ${active.title} for ${earned} coins`);
     }
   },
+  onToggleMusic() {
+    audio.unlock(world.season.id, world.weather.id);
+    return audio.toggleMusic();
+  },
   onToggleMute() {
+    audio.unlock(world.season.id, world.weather.id);
     return audio.toggleMute();
   },
   onContinueEndless() {
     world.endlessMode = true;
     world.phase = 'play';
+    syncAudioMood();
     hud.sync(world);
   },
   onRestart() {
     world.reset();
+    world.startPlaying(false);
     gardener.reset();
+    syncAudioMood();
     hud.sync(world);
   },
 });
 
 const input = new GardenInput(canvas, renderer, world, gardener, {
   onStateChanged(note) {
+    audio.unlock(world.season.id, world.weather.id);
     flushAudio();
     hud.sync(world);
     if (note) hud.announce(note);
   },
   onOpenLedger() {
+    audio.unlock(world.season.id, world.weather.id);
     world.openDuskLedger();
+    flushAudio();
     hud.sync(world);
   },
 });
-
-function flushAudio() {
-  for (const ev of world.consumeEvents()) {
-    audio.play(ev.type);
-  }
-}
 
 renderer.resize();
 

@@ -1,8 +1,9 @@
-// Trellis & Trowel — Botanical HUD controller:
-// Season Calendar strip, Watering Can gauge, Seed Pouch & Harvest Basket dock,
-// compact bed inspector, and native <dialog> Dusk Ledger & Seed Stall.
+// Trellis & Trowel v2 — Botanical HUD controller:
+// Welcome/How-to-Play intro dialog, Day 1 guided checklist strip, Season Calendar,
+// Watering Can gauge, Seed Pouch & Harvest Basket, Bed Inspector with hover hints,
+// separate Music/SFX controls, and native <dialog> Dusk Ledger & Courtyard Upgrades.
 
-import { TERRACE_BEDS, TOOLS, WORLD } from './config.js';
+import { GARDEN_UPGRADES, TERRACE_BEDS, TOOLS, WORLD } from './config.js';
 import { CROP_BY_ID, CROPS, isCropInSeason, STAGE_LABELS } from './crops.js';
 import { getCropMarketPrice, getSeasonCalendarStrip } from './calendar.js';
 import { describeFertility, describeMoisture, getNeighborSynergies } from './soil.js';
@@ -65,8 +66,12 @@ export class GardenHud {
       sellAllBtn: document.getElementById('btn-sell-all'),
       inspector: document.getElementById('bed-inspector'),
       dawnBanner: document.getElementById('dawn-banner'),
+      guideStrip: document.getElementById('guide-strip'),
+      introDialog: document.getElementById('intro-dialog'),
       ledgerDialog: document.getElementById('ledger-dialog'),
       ledgerContent: document.getElementById('ledger-content'),
+      guideBtn: document.getElementById('btn-guide'),
+      musicBtn: document.getElementById('btn-music'),
       muteBtn: document.getElementById('btn-mute'),
       endDayBtn: document.getElementById('btn-end-day'),
       stallBtn: document.getElementById('btn-stall'),
@@ -77,35 +82,58 @@ export class GardenHud {
   }
 
   installStaticListeners() {
+    this.els.guideBtn.addEventListener('click', () => this.handlers.onOpenGuide());
     this.els.endDayBtn.addEventListener('click', () => this.handlers.onOpenLedger());
     this.els.stallBtn.addEventListener('click', () => this.handlers.onOpenLedger());
+
+    this.els.musicBtn.addEventListener('click', () => {
+      const musicMuted = this.handlers.onToggleMusic();
+      this.els.musicBtn.textContent = musicMuted ? '♫ Off' : '♫ Music';
+      this.els.musicBtn.setAttribute('aria-pressed', String(musicMuted));
+    });
+
     this.els.muteBtn.addEventListener('click', () => {
       const muted = this.handlers.onToggleMute();
-      this.els.muteBtn.textContent = muted ? 'Sound Off' : 'Sound On';
+      this.els.muteBtn.textContent = muted ? 'SFX Off' : 'SFX On';
       this.els.muteBtn.setAttribute('aria-pressed', String(muted));
     });
+
     this.els.sellAllBtn.addEventListener('click', () => this.handlers.onSellAll());
     this.els.contractChip.addEventListener('click', () => this.handlers.onFulfillContract());
 
     // Progressive-enhancement click-outside fallback when <dialog closedby="any"> is unsupported
-    const dialog = this.els.ledgerDialog;
     if (!('closedBy' in HTMLDialogElement.prototype)) {
-      const outside = (e) => {
-        const r = dialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => {
-        pressedOutside = outside(e);
-      });
-      dialog.addEventListener('pointerup', (e) => {
-        if (pressedOutside && outside(e)) dialog.close('dismiss');
-      });
+      for (const dialog of [this.els.introDialog, this.els.ledgerDialog]) {
+        const outside = (e) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => {
+          pressedOutside = outside(e);
+        });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && outside(e)) dialog.close('dismiss');
+        });
+      }
     }
 
-    dialog.addEventListener('close', () => {
-      const val = dialog.returnValue;
-      dialog.returnValue = '';
+    this.els.introDialog.addEventListener('close', () => {
+      const val = this.els.introDialog.returnValue;
+      this.els.introDialog.returnValue = '';
+      if (val === 'programmatic') return;
+      const startQuiet = val === 'start-quiet';
+      this.handlers.onStartFromIntro({ withMusic: !startQuiet });
+      if (startQuiet) {
+        this.els.musicBtn.textContent = '♫ Off';
+        this.els.musicBtn.setAttribute('aria-pressed', 'true');
+      }
+    });
+
+    this.els.ledgerDialog.addEventListener('close', () => {
+      const val = this.els.ledgerDialog.returnValue;
+      this.els.ledgerDialog.returnValue = '';
+      if (val === 'programmatic') return;
       if (val === 'next-dawn') {
         this.handlers.onAdvanceDawn();
       } else {
@@ -123,10 +151,12 @@ export class GardenHud {
     const selKey = world.selectedPlot ? `${world.selectedPlot.bed}:${world.selectedPlot.col}` : 'none';
     const harvestSig = CROPS.map((c) => `${c.id}:${world.getHarvestTotal(c.id)}`).join(',');
     const seedSig = CROPS.map((c) => `${c.id}:${world.seeds[c.id] ?? 0}`).join(',');
+    const upgSig = Object.values(world.upgrades).map((v) => (v ? '1' : '0')).join('');
+    const guideSig = `${world.guide.visible}:${Object.values(world.guide.steps).map((v) => (v ? '1' : '0')).join('')}`;
     const plotTarget = world.hoveredPlot ?? world.selectedPlot;
     const pObj = plotTarget ? world.getPlot(plotTarget.bed, plotTarget.col) : null;
     const plotSig = pObj
-      ? `${pObj.moisture}:${pObj.fertility}:${pObj.mulched}:${pObj.crop?.id ?? '-'}:${pObj.crop?.stage ?? -1}:${pObj.crop?.wilted ?? false}`
+      ? `${pObj.moisture}:${pObj.fertility}:${pObj.mulched}:${pObj.weed ?? '-'}:${pObj.crop?.id ?? '-'}:${pObj.crop?.stage ?? -1}:${pObj.crop?.wilted ?? false}`
       : 'empty';
 
     const key = [
@@ -140,6 +170,8 @@ export class GardenHud {
       world.supplies.compost,
       world.supplies.mulch,
       world.completedContracts.size,
+      upgSig,
+      guideSig,
       hoverKey,
       selKey,
       plotSig,
@@ -162,8 +194,9 @@ export class GardenHud {
     this.renderSeeds(world);
     this.renderHarvests(world);
     this.renderInspector(world);
+    this.renderGuideStrip(world);
     this.renderBanner(world);
-    this.syncLedgerDialog(world);
+    this.syncDialogs(world);
   }
 
   renderCalendar(world) {
@@ -292,7 +325,7 @@ export class GardenHud {
   }
 
   renderInspector(world) {
-    if (world.phase !== 'play') {
+    if (world.phase !== 'play' || world.dawnBanner) {
       this.els.inspector.hidden = true;
       return;
     }
@@ -312,12 +345,15 @@ export class GardenHud {
     if (plot.mulched) tags.push('Straw Mulch');
     if (syn.hasPollinator) tags.push('Marigold +25%');
     if (syn.hasSoilKeeper) tags.push('Lavender Guard');
+    if (world.upgrades.beeHotel) tags.push('Bee Hotel');
 
-    let cropLine = 'Empty loam — select a seed packet to sow';
-    if (plot.crop) {
+    let cropLine = 'Empty loam';
+    if (plot.weed) {
+      cropLine = plot.weed === 'clover' ? 'Wild Clover Tuft' : 'Wild Dandelion';
+    } else if (plot.crop) {
       const spec = CROP_BY_ID[plot.crop.id];
       if (plot.crop.wilted) {
-        cropLine = `${spec.name} · Wilted (use Shears to clear)`;
+        cropLine = `${spec.name} · Wilted`;
       } else if (plot.crop.stage === 4) {
         const val = getCropMarketPrice(spec.id, world.day, 'standard');
         cropLine = `${spec.name} · Ripe! (${val}g+ · ${spec.regrowDays > 0 ? 'Regrows' : 'Single'})`;
@@ -327,6 +363,7 @@ export class GardenHud {
       }
     }
 
+    const actionHint = world.getHoverActionHint(target.bed, target.col);
     this.els.inspector.hidden = false;
     this.els.inspector.innerHTML = `
       <div class="insp-head">
@@ -336,11 +373,33 @@ export class GardenHud {
       <div class="insp-body">
         <span>${cropLine}</span>
         ${tags.length > 0 ? `<span class="insp-tags">${tags.join(' · ')}</span>` : ''}
+        ${actionHint ? `<span class="insp-hint">${actionHint}</span>` : ''}
       </div>`;
   }
 
+  renderGuideStrip(world) {
+    if (world.phase !== 'play' || !world.guide.visible || world.guide.completed) {
+      this.els.guideStrip.hidden = true;
+      return;
+    }
+    const s = world.guide.steps;
+    this.els.guideStrip.hidden = false;
+    this.els.guideStrip.innerHTML = `
+      <span class="guide-title">Day 1 Guide (+20g)</span>
+      <span class="guide-step ${s.sow ? 'is-done' : ''}">${s.sow ? '✓' : '1.'} Sow seed (5–8)</span>
+      <span class="guide-step ${s.water ? 'is-done' : ''}">${s.water ? '✓' : '2.'} Water bed (1)</span>
+      <span class="guide-step ${s.care ? 'is-done' : ''}">${s.care ? '✓' : '3.'} Refill / Compost / Pull Clover</span>
+      <span class="guide-step ${s.endDay ? 'is-done' : ''}">${s.endDay ? '✓' : '4.'} Click End Day ☾</span>
+      <button type="button" class="guide-dismiss" aria-label="Hide guide checklist">×</button>`;
+
+    const closeBtn = this.els.guideStrip.querySelector('.guide-dismiss');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => this.handlers.onDismissGuide());
+    }
+  }
+
   renderBanner(world) {
-    if (!world.dawnBanner) {
+    if (!world.dawnBanner || world.phase !== 'play') {
       this.els.dawnBanner.hidden = true;
       return;
     }
@@ -348,15 +407,20 @@ export class GardenHud {
     this.els.dawnBanner.innerHTML = `<strong>${world.dawnBanner.title}</strong><span>${world.dawnBanner.subtitle}</span>`;
   }
 
-  syncLedgerDialog(world) {
-    const dialog = this.els.ledgerDialog;
+  syncDialogs(world) {
+    const intro = this.els.introDialog;
+    if (world.phase === 'intro') {
+      if (!intro.open) intro.showModal();
+    } else if (intro.open) {
+      intro.close('programmatic');
+    }
+
+    const ledger = this.els.ledgerDialog;
     if (world.phase === 'ledger' || world.phase === 'finale') {
       this.renderLedgerBody(world);
-      if (!dialog.open) {
-        dialog.showModal();
-      }
-    } else if (dialog.open) {
-      dialog.close('programmatic');
+      if (!ledger.open) ledger.showModal();
+    } else if (ledger.open) {
+      ledger.close('programmatic');
     }
   }
 
@@ -366,6 +430,17 @@ export class GardenHud {
     const canDeliver = world.canFulfillContract(contract);
     const isFinale = world.phase === 'finale';
     const seasonId = world.season.id;
+    const ripenWord = preview.ripeTomorrow === 1 ? 'crop ripens' : 'crops ripen';
+
+    const upgradeBtns = GARDEN_UPGRADES.map((upg) => {
+      const owned = Boolean(world.upgrades[upg.id]);
+      const canBuy = !owned && world.coins >= upg.cost;
+      return `
+        <button type="button" class="upgrade-btn ${owned ? 'is-owned' : ''}" data-buy-upgrade="${upg.id}" ${canBuy ? '' : 'disabled'}>
+          ${owned ? `${upg.name} ✓` : `${upg.name} · ${upg.cost}g`}
+          <span>${upg.short}</span>
+        </button>`;
+    }).join('');
 
     const seedRows = CROPS.map((crop) => {
       const inSeason = isCropInSeason(crop.id, seasonId);
@@ -386,13 +461,11 @@ export class GardenHud {
         </div>`;
     }).join('');
 
-    const ripenWord = preview.ripeTomorrow === 1 ? 'crop ripens' : 'crops ripen';
-
     this.els.ledgerContent.innerHTML = `
       <div class="ledger-header">
         <div>
           <p class="ledger-kicker">${world.season.name} · Day ${world.day} of ${WORLD.maxDays}</p>
-          <h1 id="ledger-title">${isFinale ? 'Grand Almanac Harvest Complete' : 'Dusk Ledger & Seed Stall'}</h1>
+          <h1 id="ledger-title">${isFinale ? 'Grand Almanac Harvest Complete' : 'Dusk Ledger &amp; Seed Stall'}</h1>
         </div>
         <div class="ledger-wallet">
           <span>Purse</span>
@@ -417,7 +490,7 @@ export class GardenHud {
       </section>
 
       <section class="ledger-section">
-        <h2>Seasonal Contract &amp; Market</h2>
+        <h2>Seasonal Contract, Supplies &amp; Courtyard Upgrades</h2>
         <div class="contract-box">
           <div>
             <strong>${contract.title} (Due Day ${contract.dueDay})</strong>
@@ -431,15 +504,13 @@ export class GardenHud {
         </div>
         <div class="supply-row">
           <button type="button" class="supply-btn" data-buy-supply="compost" ${world.coins >= WORLD.compostCost ? '' : 'disabled'}>
-            Compost Bag (+45% Loam) · ${WORLD.compostCost}g <span>Own ×${world.supplies.compost}</span>
+            Compost Bag (+45% Loam) · ${WORLD.compostCost}g <span>Own ×${world.supplies.compost} (or pull clover free)</span>
           </button>
           <button type="button" class="supply-btn" data-buy-supply="mulch" ${world.coins >= WORLD.mulchCost ? '' : 'disabled'}>
             Straw Mulch (½ Dry + Frost Guard) · ${WORLD.mulchCost}g <span>Own ×${world.supplies.mulch}</span>
           </button>
-          <button type="button" class="supply-btn" data-buy-supply="canUpgrade" ${!world.canUpgraded && world.coins >= WORLD.canUpgradeCost ? '' : 'disabled'}>
-            ${world.canUpgraded ? 'Grand Copper Can Owned ✓' : `Grand Copper Can (14 Pours) · ${WORLD.canUpgradeCost}g`}
-          </button>
         </div>
+        <div class="upgrades-grid">${upgradeBtns}</div>
       </section>
 
       <section class="ledger-section">
@@ -462,6 +533,9 @@ export class GardenHud {
     }
     for (const btn of this.els.ledgerContent.querySelectorAll('button[data-buy-supply]')) {
       btn.addEventListener('click', () => this.handlers.onBuySupply(btn.dataset.buySupply));
+    }
+    for (const btn of this.els.ledgerContent.querySelectorAll('button[data-buy-upgrade]')) {
+      btn.addEventListener('click', () => this.handlers.onBuyUpgrade(btn.dataset.buyUpgrade));
     }
     const contractBtn = this.els.ledgerContent.querySelector('button[data-action="contract"]');
     if (contractBtn) {
